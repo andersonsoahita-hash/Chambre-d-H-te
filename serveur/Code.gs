@@ -518,11 +518,12 @@ function facturePdf_(b, c) {
   var tot = +b.total || 0, reste = Math.max(0, tot - paye), base = (+b.nights || 0) * (+b.ppn || 0);
   var ref = 'VAH-' + (b.yr || jour_(new Date()).slice(0, 4)) + '-' + (b.no ? ('00000' + b.no).slice(-5) : 'en attente');
   var st = b.x ? 'ANNULÉE' : (tot > 0 && paye >= tot) ? 'PAYÉE' : paye > 0 ? 'ACOMPTE REÇU' : 'À PAYER';
+  var col = b.x ? '#5B6879' : (tot > 0 && paye >= tot) ? '#1E7B4F' : paye > 0 ? '#B85F12' : '#C2362F';
   function e(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   var h = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#0E1A2E;margin:0;font-size:13px">' +
     '<table width="100%" cellpadding="18" style="background:#14233F;color:#fff"' + (c.hdr && String(c.hdr).length < 60000 ? ' background="' + c.hdr + '"' : '') + '><tr><td><div style="font-size:24px;font-weight:bold">' + e(c.name || 'Villa Anjara-Soa') + '</div><div style="color:#c8d2e2;font-size:12px">' + e(c.addr) + '<br>' + e([c.tel, c.mail].filter(String).join(' · ')) + '</div></td>' +
     '<td align="right"><div style="font-size:11px;letter-spacing:2px;color:#c8d2e2">FACTURE</div><div style="font-size:20px;font-weight:bold">' + e(ref) + '</div></td></tr></table>' +
-    '<div style="padding:22px 24px"><div style="display:inline-block;border:2px solid #14233F;padding:5px 14px;font-weight:bold;letter-spacing:2px;color:#14233F">' + st + '</div>' +
+    '<div style="padding:22px 24px"><div style="display:inline-block;border:4px double ' + col + ';padding:8px 22px;font-weight:bold;font-size:20px;letter-spacing:3px;color:' + col + '">' + st + '</div>' +
     '<table width="100%" cellpadding="6" style="margin-top:18px"><tr style="color:#5B6879;font-size:10px;letter-spacing:2px"><td>FACTURÉ À</td><td>ARRIVÉE</td><td>DÉPART</td><td>SÉJOUR</td></tr><tr valign="top">' +
     '<td><b>' + e(b.name) + '</b><br>' + e(b.tel) + '<br>' + e(b.email) + '</td><td><b>' + e(dateFr_(b.in)) + '</b><br>dès ' + e(b.cin || c.cin) + '</td><td><b>' + e(dateFr_(b.out)) + '</b><br>avant ' + e(b.cout || c.cout) + '</td><td><b>' + b.nights + ' nuit' + (b.nights > 1 ? 's' : '') + '</b><br>' + (b.guests ? b.guests + ' pers.' : '') + '</td></tr></table>' +
     '<table width="100%" cellpadding="8" style="margin-top:18px;border-top:2px solid #14233F"><tr style="color:#5B6879;font-size:10px;letter-spacing:2px"><td>DÉSIGNATION</td><td>QUANTITÉ</td><td align="right">PRIX UNIT.</td><td align="right">MONTANT</td></tr>' +
