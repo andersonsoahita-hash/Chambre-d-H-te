@@ -328,6 +328,12 @@ h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
 .day{border-color:transparent}
 .tag.free{background:var(--st-free);color:var(--tx-free)}
 .tag.full{background:var(--st-full);color:var(--tx-full)}
+
+/* ===== Passe 4 : statuts bien distincts, peu nombreux ===== */
+:root{--st-free:#CDE8D8;--tx-free:#12452F;--st-res:#F6E3A1;--tx-res:#4A3A00;--st-dep:#F0B27A;--tx-dep:#4A2400;--st-full:#CB4B45;--tx-full:#fff;--st-blk:#8F99A8;--tx-blk:#fff;--st-prs:#DDE1E7;--tx-prs:#3A4452;--st-cln:#BBD3EA;--tx-cln:#17324F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#7A6618;--tx-res:#FFF3C4;--st-dep:#9A5A22;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff;--st-blk:#5B6672;--tx-blk:#fff;--st-prs:#2B3446;--tx-prs:#C9D6EA;--st-cln:#2B4A6B;--tx-cln:#DCEBFA}}
+:root[data-theme="dark"]{--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#7A6618;--tx-res:#FFF3C4;--st-dep:#9A5A22;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff;--st-blk:#5B6672;--tx-blk:#fff;--st-prs:#2B3446;--tx-prs:#C9D6EA;--st-cln:#2B4A6B;--tx-cln:#DCEBFA}
+.tag.res{background:var(--st-res);color:var(--tx-res)}.tag.dep{background:var(--st-dep);color:var(--tx-dep)}.tag.blk{background:var(--st-blk);color:var(--tx-blk)}.tag.prs{background:var(--st-prs);color:var(--tx-prs)}.tag.cln{background:var(--st-cln);color:var(--tx-cln)}
 </style>
 </head>
 <body>
