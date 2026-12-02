@@ -302,6 +302,24 @@ h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
 .cal{box-shadow:none;border-radius:14px}
 .card,.tile,.cal{border-radius:14px}
 .leg i{box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ===== Passe 2 : presque monochrome ===== */
+:root{--glow:#fff;--st-res:#CBD7E8;--tx-res:#14233F;--st-dep:#8EA6C8;--tx-dep:#0E1A2E;--st-full:#3F5F8F;--tx-full:#fff;--st-blk:#C7CDD6;--tx-blk:#3A4452;--st-prs:#E3E6EB;--tx-prs:#3A4452;--st-cln:#E3E6EB;--tx-cln:#3A4452;--ok:#3F6B58}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-res:#2A3F66;--tx-res:#E7EEF8;--st-dep:#4A6FA5;--tx-dep:#fff;--st-full:#8DBBEA;--tx-full:#0A1120;--st-blk:#2B3446;--tx-blk:#C9D6EA;--st-prs:#232C3F;--tx-prs:#C9D6EA;--st-cln:#232C3F;--tx-cln:#C9D6EA}}
+:root[data-theme="dark"]{--st-res:#2A3F66;--tx-res:#E7EEF8;--st-dep:#4A6FA5;--tx-dep:#fff;--st-full:#8DBBEA;--tx-full:#0A1120;--st-blk:#2B3446;--tx-blk:#C9D6EA;--st-prs:#232C3F;--tx-prs:#C9D6EA;--st-cln:#232C3F;--tx-cln:#C9D6EA}
+.hero .btn.g,.stage>.row .btn.g{background:#fff;color:#14233F;border-color:#fff}
+.go.in,.go.out{background:#14233F}
+.go.late{outline:0;box-shadow:inset 4px 0 0 var(--red)}
+.go .lt{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.tg.cl{background:var(--brand)}
+.bdg{background:var(--brand)}
+.tag{background:var(--brand-soft);color:var(--fg)}
+.tag.res,.tag.dep,.tag.full,.tag.blk,.tag.prs,.tag.free{background:var(--brand-soft);color:var(--fg)}
+.hero .tag{background:rgba(255,255,255,.16);color:#fff}
+.demo{background:#14233F}
+.side .foot{opacity:.6}
+.nav button.demo-on{box-shadow:none}
+.leg i{box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </head>
 <body>
@@ -476,7 +494,7 @@ function calCard(full){
  const leg=full?`<span><i style="background:var(--st-free)"></i>Disponible</span><span><i style="background:var(--st-res)"></i>Réservé</span><span><i style="background:var(--st-dep)"></i>Acompte versé</span><span><i style="background:var(--st-full)"></i>Payé</span><span><i style="background:var(--st-blk)"></i>Travaux</span><span><i style="background:var(--st-prs)"></i>Usage personnel</span><span><i style="background:var(--st-cln)"></i>Nettoyage</span>`:`<span><i style="background:var(--st-free)"></i>Libre</span><span><i style="background:var(--st-res)"></i>Réservé</span><span><i style="background:var(--st-dep)"></i>Acompte</span><span><i style="background:var(--st-full)"></i>Payé</span><span><i style="background:var(--st-blk)"></i>Autre</span>`;
  return `<div class="cal ${full?'':'mini'}">${full?'':`<div class="row" style="justify-content:space-between;margin:0 2px 6px"><h3 style="margin:0">Calendrier</h3><button class="link" data-a="root" data-v="cal" style="padding:0">Voir en grand</button></div>`}<div class="calh"><button class="iconbtn" data-a="calprev" aria-label="Mois précédent">${ic('left')}</button><h2>${monthName(calM)}</h2><button class="iconbtn" data-a="calnext" aria-label="Mois suivant">${ic('right')}</button></div>
  <div class="dow">${['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<span>${x}</span>`).join('')}</div><div class="days">${cells}</div>
- <div class="leg">${leg}</div>${full?`<p class="note" style="margin:10px 2px 0"><b>Arrivée</b> : le client arrive ce jour-là · <b>Départ</b> : il part le matin · <b style="color:#C2410C">Ménage</b> : maison à nettoyer · <b>Relais</b> : un départ et une arrivée le même jour. Sur téléphone, une lettre : A, D, M, R. Le nom affiché est celui de la personne qui dort là cette nuit.</p>`:`<p class="note" style="margin:10px 2px 0">Touche une réservation pour l’ouvrir, ou un jour libre pour réserver.</p>`}</div>`}
+ <div class="leg">${leg}</div>${full?`<p class="note" style="margin:10px 2px 0"><b>Arrivée</b> : le client arrive ce jour-là · <b>Départ</b> : il part le matin · <b>Ménage</b> : maison à nettoyer · <b>Relais</b> : un départ et une arrivée le même jour. Sur téléphone, une lettre : A, D, M, R. Le nom affiché est celui de la personne qui dort là cette nuit.</p>`:`<p class="note" style="margin:10px 2px 0">Touche une réservation pour l’ouvrir, ou un jour libre pour réserver.</p>`}</div>`}
 function vCal(){
  return `${calCard(true)}
  <div class="row" style="margin-top:10px"><button class="btn s" data-a="caltoday">Aujourd’hui</button><span class="note" style="margin:0">Touche un jour libre pour l’arrivée, puis le jour de départ. Touche une réservation pour l’ouvrir.</span></div>${calAgenda()}${selBar()}`}
