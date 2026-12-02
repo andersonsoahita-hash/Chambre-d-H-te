@@ -1013,7 +1013,7 @@ function msgOpen(bid,k,all){const b=bid?cur().bk.find(x=>x.id===bid):null;MS={bi
  ${all?'':`<label class="chk"><input type="checkbox" id="mpdf" checked><span>Joindre la facture en PDF</span></label>`}
  <div class="row"><button class="btn g" data-a="mmail">${ic('mail')}Ouvrir mon e-mail</button>${all?'':`<button class="btn" data-a="mwa">WhatsApp</button>`}<button class="btn" data-a="mcopy">Copier</button></div>
  ${canSrv?`<button class="btn w" data-a="msend" style="margin-top:8px">Envoyer d’ici, avec le PDF</button>`:''}
- <p class="note" style="margin:10px 0 0">« Envoyer d’ici » envoie l’e-mail avec le PDF en pièce jointe. Sur téléphone, « WhatsApp » joint le PDF directement ; sur ordinateur, le PDF est enregistré pour que tu le glisses dans la conversation.</p>
+ <p class="note" style="margin:10px 0 0">« Envoyer d’ici » envoie l’e-mail avec le PDF en pièce jointe. « WhatsApp » et « Ouvrir mon e-mail » ajoutent au message un lien vers la facture PDF : le client clique et la voit, rien à chercher dans tes dossiers.</p>
  <div class="row" style="margin-top:8px"><button class="btn" data-a="mclose">Fermer</button></div>`)}
 function msgPick(){const seen=new Set(),opts=[];[...cur().bk].sort((a,b)=>b.in.localeCompare(a.in)).forEach(b=>{const k=(b.name||'').toLowerCase()+'|'+(b.tel||'');if(seen.has(k))return;seen.add(k);opts.push(b)});
  modal(`<h3>Écrire à un client</h3><div class="field"><label for="mcl">Client</label><select id="mcl">${opts.map(b=>`<option value="${b.id}">${esc(b.name)}${b.email?'':' (sans e-mail)'}</option>`).join('')}</select></div><div class="row"><button class="btn" data-a="mclose">Annuler</button><button class="btn g" data-a="msgpick2" style="flex:1">Continuer</button></div>`)}
@@ -1392,21 +1392,26 @@ async function pdfBooking(b){
  const r=pdfWrap(jb,W,H,'',[],'Facture '+label(b));r.name='Facture-'+label(b)+'.pdf';return r}
 const pdfFile=r=>new File([r.bytes],r.name,{type:'application/pdf'});
 function pdfSave(r){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-async function sendWA(b,text,withPdf){const n=waNum(b&&b.tel);
- if(!withPdf){window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text),'_blank');toast('WhatsApp ouvert');return}
- toast('Préparation du PDF…');const r=await pdfBooking(b),f=pdfFile(r);
- try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp : le PDF est joint');return}}catch(e){if(e&&e.name==='AbortError')return}
- pdfSave(r);window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text),'_blank');toast('PDF enregistré : glisse-le dans la conversation WhatsApp')}
+const isMob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+async function pdfLink(r){if(!syncOn()||syncCfg().role==='staff')return '';try{const j=await syncCall({action:'pdf_lien',pdf:r.b64,pdfname:r.name});return (j&&j.url)||''}catch(e){return ''}}
+async function sendWA(b,text,withPdf){const n=waNum(b&&b.tel),go=t=>window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(t),'_blank');
+ if(!withPdf){go(text);toast('WhatsApp ouvert');return}
+ toast('Préparation de la facture PDF…');const r=await pdfBooking(b),f=pdfFile(r),canF=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+ if(canF&&isMob()){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp : le PDF est joint');return}catch(e){if(e&&e.name==='AbortError')return}}
+ const url=await pdfLink(r);
+ if(url){go(text+'\n\nVotre facture en PDF : '+url);toast('WhatsApp ouvert : le lien de la facture PDF est dans le message');return}
+ if(canF){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp ou Mail : le PDF est joint');return}catch(e){if(e&&e.name==='AbortError')return}}
+ pdfSave(r);go(text);toast('Serveur non connecté : PDF enregistré, à glisser dans WhatsApp')}
 async function sendMail(b,to,sub,body,withPdf){
  const r=withPdf?await pdfBooking(b):null;
  if(r&&syncOn()&&syncCfg().role!=='staff'){try{await syncCall({action:'mail',to,subject:sub,body,name:cfg().name,reply:okMail(cfg().mail)?cfg().mail:'',pdf:r.b64,pdfname:r.name});return 'sent'}catch(e){}}
- if(r)pdfSave(r);
- location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);return r?'saved':'opened'}
+ let b2=body;if(r){const u=await pdfLink(r);if(u)b2=body+'\n\nVotre facture en PDF : '+u;else pdfSave(r)}
+ location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(b2);return r?'opened':'opened'}
 Object.assign(MSG_ACT,{
  wa:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;await sendWA(b,docText(b),true)},
  mail:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;const to=(b.email||'').trim();
   if(!okMail(to)){toast('Ajoute l’adresse e-mail du client (fiche du séjour)');return}
-  try{const r=await sendMail(b,to,'Facture '+label(b)+' · '+cfg().name,docText(b),true);toast(r==='sent'?'E-mail envoyé avec le PDF à '+to:'PDF enregistré : joins-le à ton e-mail')}catch(e){toast('Échec : '+String(e.message||e))}},
+  try{const r=await sendMail(b,to,'Facture '+label(b)+' · '+cfg().name,docText(b),true);toast(r==='sent'?'E-mail envoyé avec le PDF à '+to:'E-mail préparé : le lien de la facture PDF est dans le message')}catch(e){toast('Échec : '+String(e.message||e))}},
  pdfdl:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;toast('Préparation du PDF…');pdfSave(await pdfBooking(b))},
  mwa:async()=>{if(!MS||!MS.bid)return;const b=cur().bk.find(x=>x.id===MS.bid);if(!waNum(b&&b.tel)){toast('Pas de numéro de téléphone pour ce client');return}
   const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),txt=val('mbody');if(MS.k!=='libre')markSent(b,MS.k);persist();await sendWA(b,txt,pdf)},
@@ -1414,7 +1419,7 @@ Object.assign(MSG_ACT,{
   if(MS.all){const bc=[...new Set(cur().bk.filter(x=>okMail(x.email)).map(x=>x.email.trim()))].join(',');location.href='mailto:'+(okMail(cfg().mail)?cfg().mail:'')+'?bcc='+encodeURIComponent(bc)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);toast('Message préparé dans ta messagerie');return}
   const to=val('mto').trim();if(!okMail(to)){toast('Ajoute l’adresse e-mail du client');return}if(b&&to!==b.email){b.email=to;b.m=Date.now()}
   const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked);if(b&&MS.k!=='libre')markSent(b,MS.k);persist();
-  try{if(pdf){const r=await pdfBooking(b);pdfSave(r);toast('PDF enregistré : joins-le à ton e-mail')}else toast('Message préparé dans ta messagerie');location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)}catch(e){toast('Échec : '+String(e.message||e))}},
+  try{let bd=body;if(pdf){toast('Préparation de la facture PDF…');const r=await pdfBooking(b),u=await pdfLink(r);if(u){bd=body+'\n\nVotre facture en PDF : '+u;toast('E-mail préparé : le lien de la facture PDF est dans le message')}else{pdfSave(r);toast('Serveur non connecté : PDF enregistré, à joindre à l’e-mail')}}else toast('Message préparé dans ta messagerie');location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(bd)}catch(e){toast('Échec : '+String(e.message||e))}},
  msend:async()=>{if(!MS||!MS.bid)return;const b=cur().bk.find(x=>x.id===MS.bid),to=val('mto').trim();if(!okMail(to)){toast('Adresse e-mail invalide');return}
   const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),bt=document.querySelector('[data-a=msend]');if(bt){bt.disabled=true;bt.textContent='Envoi…'}
   try{const o={action:'mail',to,subject:val('msub'),body:val('mbody'),name:cfg().name,reply:okMail(cfg().mail)?cfg().mail:''};if(pdf){const r=await pdfBooking(b);o.pdf=r.b64;o.pdfname=r.name}

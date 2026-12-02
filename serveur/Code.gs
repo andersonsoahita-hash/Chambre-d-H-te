@@ -229,6 +229,7 @@ function route_(q) {
     if (a === 'ping') return { ok: true, role: who.role, vrole: who.vrole, perms: who.perms, nom: who.nom, now: Date.now() };
     if (a === 'sync') return sync_(q, who);
     if (a === 'mail') return mail_(q, who);
+    if (a === 'pdf_lien') return pdfLien_(q, who);
     if (a === 'auto') return auto_(q, who);
     if (a.indexOf('acces_') === 0) return acces_(a, q, who);
     return { ok: false, erreur: 'action_inconnue' };
@@ -533,4 +534,20 @@ function facturePdf_(b, c) {
     '<div style="clear:both"></div>' + (c.policy ? '<div style="margin-top:30px;color:#5B6879;font-size:11px"><b>CONDITIONS</b><br>' + e(c.policy).replace(/\n/g, '<br>') + '</div>' : '') +
     '<div style="margin-top:34px;border-top:1px solid #D9DFE7;padding-top:10px"><b>Merci de votre confiance.</b> <span style="color:#5B6879">' + e(c.name) + '</span></div></div></body></html>';
   return Utilities.newBlob(h, 'text/html', 'f.html').getAs('application/pdf').setName('Facture-' + ref + '.pdf');
+}
+
+
+/* ---------- facture PDF déposée dans Drive, lien à glisser dans WhatsApp ou l'e-mail ---------- */
+function pdfLien_(q, who) {
+  if (!has_(who, 'msg')) return { ok: false, erreur: 'interdit' };
+  if (!q.pdf || String(q.pdf).length > 8000000) return { ok: false, erreur: 'pdf_invalide' };
+  var nom = String(q.pdfname || 'Facture.pdf').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'Facture.pdf';
+  try {
+    var it = DriveApp.getFoldersByName('Factures Villa Anjara-Soa');
+    var dos = it.hasNext() ? it.next() : DriveApp.createFolder('Factures Villa Anjara-Soa');
+    var vieux = dos.getFilesByName(nom); while (vieux.hasNext()) vieux.next().setTrashed(true);
+    var f = dos.createFile(Utilities.newBlob(Utilities.base64Decode(String(q.pdf)), 'application/pdf', nom));
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return { ok: true, url: f.getUrl() };
+  } catch (e) { return { ok: false, erreur: 'drive_refuse: ' + e.message }; }
 }
