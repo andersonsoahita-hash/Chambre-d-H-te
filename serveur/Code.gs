@@ -11,7 +11,7 @@
    ENSUITE : une personne ouvre le lien de l'application, demande l'accès, l'administrateur principal valide dans
    Réglages > Accès, et la personne reçoit par e-mail un code valable 15 minutes, utilisable une seule fois. */
 
-var PRINCIPAL_EMAIL = 'ton.adresse@gmail.com';
+var PRINCIPAL_EMAIL = 'andersonsoahita@gmail.com';
 
 var V = { sync: 'Données', users: 'Utilisateurs', dev: 'Appareils', codes: 'Codes', inst: 'Installation', res: 'Réservations' };
 var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
