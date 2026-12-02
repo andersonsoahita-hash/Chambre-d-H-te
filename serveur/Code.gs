@@ -48,15 +48,15 @@ function installer() {
   if (d.getLastRow() < 1) d.getRange(1, 1, 1, 7).setValues([['seq', 'type', 'id', 'm', 'json', 'appareil', 'heure']]);
   d.getRange('B:E').setNumberFormat('@'); d.setFrozenRows(1);
   var u = sh_(V.users);
-  if (u.getLastRow() < 1) u.getRange(1, 1, 1, 7).setValues([['Adresse e-mail', 'Nom', 'Rôle', 'Statut', 'Demandé le', 'Demande', 'Note']]);
-  u.getRange('A:G').setNumberFormat('@'); u.setFrozenRows(1);
+  if (u.getLastRow() < 1) u.getRange(1, 1, 1, 9).setValues([['Adresse e-mail', 'Nom', 'Rôle', 'Statut', 'Demandé le', 'Demande', 'Note', 'Lien utilisé', 'Nouvel appareil']]);
+  u.getRange('A:I').setNumberFormat('@'); u.setFrozenRows(1);
   var v = sh_(V.dev); if (v.getLastRow() < 1) v.getRange(1, 1, 1, 6).setValues([['Empreinte', 'Adresse e-mail', 'Rôle', 'Appareil', 'Créé le', 'Dernier usage']]);
   v.getRange('A:F').setNumberFormat('@');
   var c = sh_(V.codes); if (c.getLastRow() < 1) c.getRange(1, 1, 1, 5).setValues([['Adresse e-mail', 'Empreinte', 'Expire (ms)', 'Essais', 'Rôle']]);
   c.getRange('A:E').setNumberFormat('@');
   var r = sh_(V.res); if (r.getLastRow() < 1) majReservations_([]);
   var rows = users_(), pe = norm_(PRINCIPAL_EMAIL);
-  if (!rows.some(function (x) { return x.email === pe; })) sh_(V.users).appendRow([pe, 'Administrateur principal', 'principal', 'actif', '', '', '']);
+  if (!rows.some(function (x) { return x.email === pe; })) sh_(V.users).appendRow([pe, 'Administrateur principal', 'principal', 'actif', '', '', '', '', '']);
   nouveauCodeInstallation();
   try { d.hideSheet(); v.hideSheet(); c.hideSheet(); } catch (e) {}
   return 'Installé. Le code d\'installation est dans l\'onglet « Installation ».';
@@ -83,14 +83,14 @@ function doPost(e) {
 function users_() {
   var s = sh_(V.users), n = s.getLastRow(), out = [];
   if (n < 2) return out;
-  s.getRange(2, 1, n - 1, 7).getValues().forEach(function (r, i) {
-    out.push({ row: i + 2, email: norm_(r[0]), nom: String(r[1] || ''), role: String(r[2] || ''), statut: String(r[3] || ''), at: String(r[4] || ''), rid: String(r[5] || ''), note: String(r[6] || '') });
+  s.getRange(2, 1, n - 1, 9).getValues().forEach(function (r, i) {
+    out.push({ row: i + 2, email: norm_(r[0]), nom: String(r[1] || ''), role: String(r[2] || ''), statut: String(r[3] || ''), at: String(r[4] || ''), rid: String(r[5] || ''), note: String(r[6] || ''), page: String(r[7] || ''), nv: String(r[8] || '') });
   });
   return out;
 }
-function userSave_(u) { sh_(V.users).getRange(u.row, 1, 1, 7).setValues([[u.email, u.nom, u.role, u.statut, u.at, u.rid, u.note]]); }
+function userSave_(u) { sh_(V.users).getRange(u.row, 1, 1, 9).setValues([[u.email, u.nom, u.role, u.statut, u.at, u.rid, u.note, u.page || '', u.nv || '']]); }
 function userFind_(email) { var e = norm_(email), l = users_(); for (var i = 0; i < l.length; i++) if (l[i].email === e) return l[i]; return null; }
-function userAdd_(u) { sh_(V.users).appendRow([u.email, u.nom, u.role, u.statut, u.at, u.rid, u.note]); }
+function userAdd_(u) { sh_(V.users).appendRow([u.email, u.nom, u.role, u.statut, u.at, u.rid, u.note, u.page || '', u.nv || '']); }
 
 function codeSet_(email, code, role, minutes) {
   var s = sh_(V.codes), n = s.getLastRow(), e = norm_(email);
@@ -135,14 +135,20 @@ function demande_(q) {
   if (nom.length < 2) return { ok: false, erreur: 'nom_requis' };
   if (!limite_('rq_' + email, 4, 3600) || !limite_('rq_all', 60, 3600)) return { ok: false, erreur: 'trop_essais' };
   var u = userFind_(email), rid = Utilities.getUuid().replace(/-/g, '').slice(0, 16), now = new Date().toISOString();
-  if (u && u.role === 'principal') return { ok: false, erreur: 'demande_refusee' };
+  if (u && (u.role === 'principal' || u.statut === 'bloqué')) return { ok: false, erreur: 'demande_refusee' };
+  var pg = q.page === 'resp' ? 'resp' : 'admin';
+  if (u && u.statut === 'actif') {
+    u.nv = '1'; u.rid = rid; u.at = now; userSave_(u);
+    if (limite_('np_' + email, 1, 600)) { try { MailApp.sendEmail(principalMail_(), 'Nouvel appareil : ' + u.nom, u.nom + ' (' + email + ') demande à utiliser un nouvel appareil.\n\nOuvre l\'application, Réglages > Accès, pour l\'autoriser ou le refuser.', { name: 'Villa Anjara-Soa' }); } catch (e) {} }
+    return { ok: true, etat: 'attente', rid: rid };
+  }
   if (u && u.statut === 'invité') {
     u.nom = nom || u.nom; u.statut = 'validé'; u.rid = rid; u.at = now; userSave_(u);
     var code = code_(); codeSet_(email, code, u.role, CODE_MIN); mailCode_(email, u.nom, code);
     return { ok: true, etat: 'valide', rid: rid };
   }
-  if (u) { u.nom = nom; u.statut = 'attente'; u.rid = rid; u.at = now; userSave_(u); }
-  else userAdd_({ email: email, nom: nom, role: '', statut: 'attente', at: now, rid: rid, note: '' });
+  if (u) { u.nom = nom; u.statut = 'attente'; u.rid = rid; u.at = now; u.page = pg; userSave_(u); }
+  else userAdd_({ email: email, nom: nom, role: '', statut: 'attente', at: now, rid: rid, note: '', page: pg });
   if (limite_('np_' + email, 1, 600)) {
     try { MailApp.sendEmail(principalMail_(), 'Demande d\'accès : ' + nom, nom + ' (' + email + ') demande l\'accès à l\'application de la Villa Anjara-Soa.\n\nOuvre l\'application, Réglages > Accès, pour valider ou refuser.', { name: 'Villa Anjara-Soa' }); } catch (e) {}
   }
@@ -152,18 +158,24 @@ function statut_(q) {
   var u = userFind_(q.email);
   if (!u || !q.rid || u.rid !== String(q.rid)) return { ok: true, etat: 'inconnu' };
   var m = { 'attente': 'attente', 'validé': 'valide', 'actif': 'actif', 'refusé': 'refuse', 'invité': 'attente' };
+  if (u.statut === 'actif') return { ok: true, etat: u.nv === '1' ? 'attente' : u.nv === '2' ? 'valide' : u.nv === '3' ? 'refuse' : 'inconnu' };
   return { ok: true, etat: m[u.statut] || 'inconnu' };
 }
 function connecter_(q) {
   var email = norm_(q.email);
   if (!okMail_(email) || !q.code) return { ok: false, erreur: 'code_incorrect' };
   if (!limite_('cx_' + email, 15, 3600) || !limite_('cx_all', 200, 3600)) return { ok: false, erreur: 'trop_essais' };
+  var u0 = userFind_(email);
+  if (u0 && u0.statut === 'bloqué') return { ok: false, erreur: 'acces_coupe' };
+  var dv = sh_(V.dev), dn = dv.getLastRow(), nb = 0;
+  if (u0 && dn > 1) dv.getRange(2, 2, dn - 1, 1).getValues().forEach(function (r) { if (norm_(r[0]) === email) nb++; });
+  if (u0 && nb >= (u0.role === 'principal' ? 6 : 3)) return { ok: false, erreur: 'trop_appareils' };
   var r = codeCheck_(email, q.code);
   if (!r || r.erreur) return { ok: false, erreur: r ? r.erreur : 'code_incorrect' };
   var u = userFind_(email);
   if (!u) return { ok: false, erreur: 'code_incorrect' };
   if (r.role === 'principal' && u.role !== 'principal') return { ok: false, erreur: 'code_incorrect' };
-  u.statut = 'actif'; if (!u.role) u.role = r.role || 'resp'; userSave_(u);
+  u.statut = 'actif'; u.nv = ''; if (!u.role) u.role = r.role || 'resp'; userSave_(u);
   var tok = tok_(), nomApp = String((q.device && q.device.nom) || '').slice(0, 60);
   sh_(V.dev).appendRow([sha_('t|' + tok), email, u.role, nomApp, new Date().toISOString(), new Date().toISOString()]);
   return { ok: true, tok: tok, role: roleApp_(u.role), perms: permsOf_(u), nom: u.nom, email: email, now: Date.now() };
@@ -179,7 +191,7 @@ function auth_(q) {
     var u = userFind_(rows[i][1]);
     if (!u || u.statut !== 'actif') return { ok: false, erreur: 'non_autorise' };
     if (Date.now() - new Date(String(rows[i][5])).getTime() > 600000) s.getRange(i + 2, 6).setValue(new Date().toISOString());
-    return { ok: true, role: roleApp_(u.role), vrole: u.role, perms: permsOf_(u), nom: u.nom, email: u.email };
+    return { ok: true, role: roleApp_(u.role), vrole: u.role, perms: permsOf_(u), nom: u.nom, email: u.email, dev: h };
   }
   return { ok: false, erreur: 'non_autorise' };
 }
@@ -206,11 +218,35 @@ function acces_(a, q, who) {
   if (who.vrole !== 'principal') return { ok: false, erreur: 'interdit' };
   var email = norm_(q.email), u = email ? userFind_(email) : null, role = q.role === 'admin' ? 'admin' : 'resp';
   if (a === 'acces_liste') {
-    var d = sh_(V.dev), n = d.getLastRow(), devs = n > 1 ? d.getRange(2, 1, n - 1, 6).getValues() : [], cnt = {};
-    devs.forEach(function (r) { var e = norm_(r[1]); cnt[e] = (cnt[e] || 0) + 1; });
-    return { ok: true, users: users_().filter(function (x) { return x.statut !== 'retiré'; }).map(function (x) { return { email: x.email, nom: x.nom, role: x.role, statut: x.statut, at: x.at, appareils: cnt[x.email] || 0, perms: permsOf_(x) }; }) };
+    var d = sh_(V.dev), n = d.getLastRow(), devs = n > 1 ? d.getRange(2, 1, n - 1, 6).getValues() : [], cnt = {}, lst = {}, der = {};
+    devs.forEach(function (r) {
+      var e = norm_(r[1]); cnt[e] = (cnt[e] || 0) + 1;
+      (lst[e] = lst[e] || []).push({ ref: String(r[0]).slice(0, 12), nom: String(r[3] || 'Appareil'), der: String(r[5] || ''), ici: String(r[0]) === who.dev });
+      if (!der[e] || String(r[5]) > der[e]) der[e] = String(r[5] || '');
+    });
+    return { ok: true, users: users_().filter(function (x) { return x.statut !== 'retiré'; }).map(function (x) { return { email: x.email, nom: x.nom, role: x.role, statut: x.nv === '1' ? 'attente' : x.statut, nouvel: x.nv === '1', at: x.at, page: x.page, appareils: cnt[x.email] || 0, liste: lst[x.email] || [], der: der[x.email] || '', perms: permsOf_(x) }; }) };
+  }
+  if (a === 'acces_bloquer' || a === 'acces_reactiver') {
+    if (!u || u.role === 'principal') return { ok: false, erreur: 'interdit' };
+    u.statut = a === 'acces_bloquer' ? 'bloqué' : 'actif'; userSave_(u); return { ok: true };
+  }
+  if (a === 'acces_liberer' || a === 'acces_appareil') {
+    if (!u || u.role === 'principal') return { ok: false, erreur: 'interdit' };
+    var s3 = sh_(V.dev), n3 = s3.getLastRow();
+    if (n3 > 1) {
+      var r3 = s3.getRange(2, 1, n3 - 1, 6).getValues(), ref = String(q.ref || '');
+      var keep3 = r3.filter(function (r) { return !(norm_(r[1]) === email && (a === 'acces_liberer' || String(r[0]).slice(0, 12) === ref)); });
+      s3.getRange(2, 1, n3 - 1, 6).clearContent();
+      if (keep3.length) s3.getRange(2, 1, keep3.length, 6).setValues(keep3);
+    }
+    return { ok: true };
   }
   if (a === 'acces_valider') {
+    if (u && u.statut === 'actif' && u.nv === '1' && u.role !== 'principal') {
+      u.nv = '2'; userSave_(u); var cn = code_(); codeSet_(u.email, cn, u.role, CODE_MIN);
+      try { mailCode_(u.email, u.nom, cn); } catch (e) { return { ok: false, erreur: 'mail_refuse: ' + e.message }; }
+      return { ok: true };
+    }
     if (!u || u.role === 'principal' || ['attente', 'invité', 'validé'].indexOf(u.statut) < 0) return { ok: false, erreur: 'demande_introuvable' };
     u.role = role; setPerms_(u, role, q.perms); u.statut = 'validé'; userSave_(u);
     var code = code_(); codeSet_(u.email, code, role, CODE_MIN);
@@ -219,6 +255,7 @@ function acces_(a, q, who) {
   }
   if (a === 'acces_refuser') {
     if (!u || u.role === 'principal') return { ok: false, erreur: 'demande_introuvable' };
+    if (u.statut === 'actif') { u.nv = '3'; userSave_(u); return { ok: true }; }
     u.statut = 'refusé'; userSave_(u); return { ok: true };
   }
   if (a === 'acces_inviter') {
@@ -337,7 +374,7 @@ function sync_(q, who) {
     last = +sorted[k][0];
   }
   if (!more) last = Math.max(seq, since);
-  return { ok: true, now: now, epoch: epoch, seq: last, more: more, rows: rows, nos: nos, role: who.role, nom: who.nom, perms: who.perms, pend: who.vrole === 'principal' ? users_().filter(function (x) { return x.statut === 'attente'; }).length : 0 };
+  return { ok: true, now: now, epoch: epoch, seq: last, more: more, rows: rows, nos: nos, role: who.role, nom: who.nom, perms: who.perms, pend: who.vrole === 'principal' ? users_().filter(function (x) { return x.statut === 'attente' || x.nv === '1'; }).length : 0 };
 }
 
 function majReservations_(data) {
