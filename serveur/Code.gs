@@ -74,6 +74,7 @@ function nouvelleCleAdmin() {
   i.clear(); i.getRange('A1:B1').setValues([['Clé admin', cle]]);
   i.getRange('A2').setValue('Ta clé personnelle d\'administrateur principal : elle ne change pas et ne s\'utilise qu\'avec ' + pe + '. Garde-la secrète (ne la partage jamais). Saisis-la sur l\'écran « J\'ai déjà un code ». Pour en générer une nouvelle (l\'ancienne cesse de marcher) : fonction « nouvelleCleAdmin ».');
   i.getRange('B1').setNumberFormat('@').setFontSize(18).setFontWeight('bold');
+  console.log('TA CLÉ ADMIN : ' + cle);
   return cle;
 }
 function nouveauCodeInstallation() { return nouvelleCleAdmin(); }
