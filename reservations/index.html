@@ -334,6 +334,16 @@ h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#7A6618;--tx-res:#FFF3C4;--st-dep:#9A5A22;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff;--st-blk:#5B6672;--tx-blk:#fff;--st-prs:#2B3446;--tx-prs:#C9D6EA;--st-cln:#2B4A6B;--tx-cln:#DCEBFA}}
 :root[data-theme="dark"]{--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#7A6618;--tx-res:#FFF3C4;--st-dep:#9A5A22;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff;--st-blk:#5B6672;--tx-blk:#fff;--st-prs:#2B3446;--tx-prs:#C9D6EA;--st-cln:#2B4A6B;--tx-cln:#DCEBFA}
 .tag.res{background:var(--st-res);color:var(--tx-res)}.tag.dep{background:var(--st-dep);color:var(--tx-dep)}.tag.blk{background:var(--st-blk);color:var(--tx-blk)}.tag.prs{background:var(--st-prs);color:var(--tx-prs)}.tag.cln{background:var(--st-cln);color:var(--tx-cln)}
+
+/* ===== Gros boutons d'accueil bien visibles ===== */
+.bigrow{gap:14px;margin-bottom:18px}
+.big{min-height:112px;font-size:22px;font-weight:700;border-radius:18px;flex-direction:column;gap:8px;box-shadow:0 2px 0 rgba(14,26,46,.12)}
+.big svg{width:36px;height:36px}
+.big.a{background:#14233F;color:#fff;border:0}
+.big.b{background:#2D5B8A;color:#fff;border:0}
+.big.c{background:var(--surface);color:var(--fg);border:2px solid #14233F}
+.big:hover{filter:brightness(1.08)}
+@media (max-width:860px){.bigrow{grid-template-columns:1fr 1fr!important}.big{min-height:104px;font-size:18px}.big.c{grid-column:1/-1;min-height:64px;flex-direction:row;font-size:17px}.big.c svg{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -449,7 +459,7 @@ function cleanCard(){const l=cleanList();if(!l.length)return '';
 function cleanRow(b){if(b.x)return '';
  if(b.cl)return `<div class="kv"><span>Ménage</span><b class="pos">Fait le ${dmy(ymd(new Date(b.cl)))} à ${hm(b.cl)}${b.clby?' · '+esc(b.clby):''}${isStaff()?'':` <button class="link" data-a="cleanundo" data-id="${b.id}">annuler</button>`}</b></div>`;
  const ok=b.co||b.out<TODAY;return `<div class="kv"><span>Ménage</span><b>${ok?`<button class="btn g s" data-a="cleaned" data-id="${b.id}">Ménage fait ✓</button>`:'à faire après le départ'}</b></div>`}
-function bigRow(){const bs=[];if(canCreate())bs.push(`<button class="big a" data-a="newbk">${ic('plus')}Nouvelle réservation</button>`);if(canPay())bs.push(`<button class="big b" data-a="payany">${ic('cash')}Encaisser un paiement</button>`);return bs.length?`<div class="bigrow" style="${bs.length===1?'grid-template-columns:1fr':''}">${bs.join('')}</div>`:''}
+function bigRow(){const bs=[];if(canCreate())bs.push(`<button class="big a" data-a="newbk">${ic('plus')}Nouvelle réservation</button>`);if(canPay())bs.push(`<button class="big b" data-a="payany">${ic('cash')}Encaisser un paiement</button>`);if(navList().some(n=>n[0]==="msg"))bs.push(`<button class="big c" data-a="msgpick">${ic('mail')}Écrire à un client</button>`);return bs.length?`<div class="bigrow" style="grid-template-columns:repeat(${bs.length},1fr)">${bs.join('')}</div>`:''}
 function vHome(){
  const c=cur(),lv=live(),ms=monthStats(TODAY.slice(0,7));
  const inh=lv.find(b=>b.in<=TODAY&&TODAY<b.out),arr=lv.filter(b=>b.in===TODAY),dep=lv.filter(b=>b.out===TODAY),next=lv.filter(b=>b.in>TODAY).sort((a,b)=>a.in.localeCompare(b.in));
@@ -460,8 +470,8 @@ function vHome(){
  const todayCards=[...arr.map(b=>({b,k:'in'})),...dep.map(b=>({b,k:'out'}))];
  const stays=lv.filter(b=>b.in.slice(0,4)===TODAY.slice(0,4));const avg=stays.length?stays.reduce((s,b)=>s+b.total,0)/Math.max(1,stays.reduce((s,b)=>s+b.nights,0)):0;
  return `${accBanner()}
- ${goCard()}
  ${bigRow()}
+ ${goCard()}
  ${cfg().ppn<=0&&!isStaff()?`<div class="warn"><b>Le prix par nuit n’est pas défini.</b><span>Va dans Réglages pour le saisir : sans lui, les réservations seront à 0 Ar.</span><button class="btn s" data-a="root" data-v="set" style="justify-self:start">Ouvrir les Réglages</button></div>`:''}
  <div class="hg"><div class="hc">
  <div class="card hero"><h3>La maison aujourd’hui</h3><p style="margin:6px 0 0">${status}</p>
