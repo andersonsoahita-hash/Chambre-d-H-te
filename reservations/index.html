@@ -344,6 +344,7 @@ h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
 .big.c{background:var(--surface);color:var(--fg);border:2px solid #14233F}
 .big:hover{filter:brightness(1.08)}
 @media (max-width:860px){.bigrow{grid-template-columns:1fr 1fr!important}.big{min-height:104px;font-size:18px}.big.c{grid-column:1/-1;min-height:64px;flex-direction:row;font-size:17px}.big.c svg{width:26px;height:26px}}
+.md .row .btn{white-space:nowrap}.chk{display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-weight:600}.chk input{width:22px;height:22px;accent-color:#14233F;flex:none}
 </style>
 </head>
 <body>
@@ -648,7 +649,7 @@ function invHtml(b){
  const c=cfg(),s=stOf(b),p=(b.pays||[]).filter(x=>!x.x);
  const wm=s==='full'?'<div class="wm f">PAYÉE</div>':s==='dep'?'<div class="wm d">ACOMPTE REÇU</div>':s==='void'?'<div class="wm v">ANNULÉE</div>':'<div class="wm p">À PAYER</div>';
  const base=b.nights*b.ppn;
- return `<div class="noprint row" style="margin-bottom:12px"><button class="btn g" data-a="print">Imprimer / PDF</button><button class="btn" data-a="wa" data-id="${b.id}">WhatsApp</button><button class="btn" data-a="mail" data-id="${b.id}">E-mail</button></div>
+ return `<div class="noprint row" style="margin-bottom:12px"><button class="btn g" data-a="pdfdl" data-id="${b.id}">Télécharger le PDF</button><button class="btn" data-a="print">Imprimer</button><button class="btn" data-a="wa" data-id="${b.id}">WhatsApp</button><button class="btn" data-a="mail" data-id="${b.id}">E-mail</button></div>
  <div class="paper"><div class="band"><div><b>${esc(c.name)}</b><small>${esc(c.addr)}</small><small>${esc([c.tel,c.mail].filter(Boolean).join(' · '))}</small></div><div style="text-align:right"><small>FACTURE</small><b>${label(b)}</b><small>${dmy(ymd(new Date(b.cr||Date.now())))}</small></div></div>
  <div class="body"><div class="meta"><div><small>Facturé à</small><b>${esc(b.name)}</b><br>${esc(b.tel)}<br>${esc(b.email)}</div><div><small>Arrivée</small><b>${dlong(b.in)}</b><br>à partir de ${esc(b.cin||c.cin)}</div><div><small>Départ</small><b>${dlong(b.out)}</b><br>avant ${esc(b.cout||c.cout)}</div><div><small>Séjour</small><b>${b.nights} nuit${b.nights>1?'s':''}</b><br>${b.guests||''} personne${b.guests>1?'s':''} · ${b.rooms||''} chambre${b.rooms>1?'s':''}</div></div>
  <div class="att">${esc(c.name)} : séjour de <b>${esc(b.name)}</b> du ${dlong(b.in)} au ${dlong(b.out)}.</div>
@@ -658,7 +659,7 @@ function invHtml(b){
  ${p.length?`<div><small style="color:#587178;font-weight:700;letter-spacing:.06em;font-size:11px">RÈGLEMENTS REÇUS</small>${p.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #E6EDF0"><span>${dmy(x.d)} · ${esc(x.mode)}</span><b>${ar(x.a)}</b></div>`).join('')}</div>`:''}
  ${c.policy?`<div style="font-size:14px;color:#587178"><b>Conditions</b><br>${esc(c.policy).replace(/\n/g,'<br>')}</div>`:''}</div>
  <div class="foot"><span>Merci de votre confiance.</span><span>${esc(c.name)}</span></div></div>
- <p class="note noprint">« E-mail » et « WhatsApp » ouvrent ton application avec le message prêt. Pour joindre la facture : Imprimer, puis Enregistrer en PDF.</p>`}
+ <p class="note noprint">« E-mail » envoie la facture en PDF au client (ou l’enregistre pour que tu la joignes) ; « WhatsApp » joint le PDF sur téléphone.</p>`}
 
 /* ---- argent ---- */
 function rangeStats(s,e){let nights=0;live().forEach(b=>{const a=b.in>s?b.in:s,z=b.out<e?b.out:e;if(a<z)nights+=diff(a,z)});
@@ -1009,9 +1010,10 @@ function msgOpen(bid,k,all){const b=bid?cur().bk.find(x=>x.id===bid):null;MS={bi
  ${all?'<p class="note">Les adresses seront en copie cachée : personne ne voit les autres clients.</p>':`<div class="field"><label for="mto">E-mail du client</label><input id="mto" inputmode="email" value="${esc(b&&b.email||'')}" placeholder="pas d’e-mail enregistré"></div>`}
  <div class="field"><label for="msub">Objet</label><input id="msub" value="${esc(msgFill(t.s,b))}"></div>
  <div class="field"><label for="mbody">Message</label><textarea id="mbody" rows="11">${esc(msgFill(t.b,b))}</textarea></div>
- <div class="row"><button class="btn g" data-a="mmail">${ic('mail')}E-mail</button>${all?'':`<button class="btn" data-a="mwa">WhatsApp</button>`}<button class="btn" data-a="mcopy">Copier</button></div>
- ${canSrv?`<button class="btn w" data-a="msend" style="margin-top:8px">Envoyer d’ici, sans ouvrir ma messagerie</button>`:''}
- <p class="note" style="margin:10px 0 0">« E-mail » ouvre ta messagerie avec le message prêt. « WhatsApp » ouvre la conversation avec le client.</p>
+ ${all?'':`<label class="chk"><input type="checkbox" id="mpdf" checked><span>Joindre la facture en PDF</span></label>`}
+ <div class="row"><button class="btn g" data-a="mmail">${ic('mail')}Ouvrir mon e-mail</button>${all?'':`<button class="btn" data-a="mwa">WhatsApp</button>`}<button class="btn" data-a="mcopy">Copier</button></div>
+ ${canSrv?`<button class="btn w" data-a="msend" style="margin-top:8px">Envoyer d’ici, avec le PDF</button>`:''}
+ <p class="note" style="margin:10px 0 0">« Envoyer d’ici » envoie l’e-mail avec le PDF en pièce jointe. Sur téléphone, « WhatsApp » joint le PDF directement ; sur ordinateur, le PDF est enregistré pour que tu le glisses dans la conversation.</p>
  <div class="row" style="margin-top:8px"><button class="btn" data-a="mclose">Fermer</button></div>`)}
 function msgPick(){const seen=new Set(),opts=[];[...cur().bk].sort((a,b)=>b.in.localeCompare(a.in)).forEach(b=>{const k=(b.name||'').toLowerCase()+'|'+(b.tel||'');if(seen.has(k))return;seen.add(k);opts.push(b)});
  modal(`<h3>Écrire à un client</h3><div class="field"><label for="mcl">Client</label><select id="mcl">${opts.map(b=>`<option value="${b.id}">${esc(b.name)}${b.email?'':' (sans e-mail)'}</option>`).join('')}</select></div><div class="row"><button class="btn" data-a="mclose">Annuler</button><button class="btn g" data-a="msgpick2" style="flex:1">Continuer</button></div>`)}
@@ -1277,12 +1279,12 @@ async function pdfCard(o){const W=1240,H=1754,cv=document.createElement('canvas'
  x.fillStyle='rgba(255,255,255,.72)';x.font=`400 22px ${FB}`;sp('0px');x.textAlign='center';x.fillText('Document personnel : ne le transmettez pas. Votre code de connexion arrive par e-mail.',W/2,1704);x.fillStyle='rgba(255,255,255,.5)';sp('4px');x.fillText('BY STEPHEN',W/2,1736);x.textAlign='left';
  const jpg=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),jb=new Uint8Array(jpg.length);for(let i=0;i<jpg.length;i++)jb[i]=jpg.charCodeAt(i);
  return pdfWrap(jb,W,H,o.link,[[QX-16,QY-16,QS+32,QS+32]])}
-function pdfWrap(jb,W,H,link,rects){const te=new TextEncoder(),pw=595.28,ph=841.89,k=pw/W,parts=[],off=[];let len=0;const add=b=>{if(typeof b==='string')b=te.encode(b);parts.push(b);len+=b.length};
+function pdfWrap(jb,W,H,link,rects,ttl){const te=new TextEncoder(),pw=595.28,ph=841.89,k=pw/W,parts=[],off=[];let len=0;const add=b=>{if(typeof b==='string')b=te.encode(b);parts.push(b);len+=b.length};
  const obj=(n,body)=>{off[n]=len;add(n+' 0 obj\n');add(body);add('\nendobj\n')};add('%PDF-1.4\n');
  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
- const an=rects.map((r,i)=>7+i);obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R/Annots[${an.map(n=>n+' 0 R').join(' ')}]>>`);
+ const an=rects.map((r,i)=>7+i);obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R${an.length?`/Annots[${an.map(n=>n+' 0 R').join(' ')}]`:''}>>`);
  off[4]=len;add(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jb.length}>>\nstream\n`);add(jb);add('\nendstream\nendobj\n');
- const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`);obj(6,'<</Title(Acces Villa Anjara-Soa)/Producer(by Stephen)>>');
+ const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`);obj(6,`<</Title(${String(ttl||'Acces Villa Anjara-Soa').replace(/[\\()]/g,'')})/Producer(by Stephen)>>`);
  rects.forEach((r,i)=>{const x1=r[0]*k,x2=(r[0]+r[2])*k,y1=ph-(r[1]+r[3])*k,y2=ph-r[1]*k;obj(7+i,`<</Type/Annot/Subtype/Link/Rect[${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}]/Border[0 0 0]/A<</S/URI/URI(${link.replace(/[\\()]/g,'\\$&')})>>>>`)});
  const nobj=6+rects.length,xr=len;add(`xref\n0 ${nobj+1}\n0000000000 65535 f \n`);for(let i=1;i<=nobj;i++)add(String(off[i]).padStart(10,'0')+' 00000 n \n');add(`trailer\n<</Size ${nobj+1}/Root 1 0 R/Info 6 0 R>>\nstartxref\n${xr}\n%%EOF`);
  const out=new Uint8Array(len);let p=0;parts.forEach(b=>{out.set(b,p);p+=b.length});let s='';for(let i=0;i<out.length;i+=0x8000)s+=String.fromCharCode.apply(null,out.subarray(i,i+0x8000));
@@ -1326,6 +1328,84 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
  d.innerHTML='<div class="sp-in"><div class="sp-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><rect x="10" y="13" width="4" height="7" fill="#F2B83A" stroke="none"/></svg></div><div class="sp-t">VILLA<br>ANJARA-SOA</div><span class="sp-l"></span><small>Diego-Suarez</small></div>';
  document.body.appendChild(d);setTimeout(()=>d.remove(),2800);
 }catch(e){}})();
+/* ===== PDF professionnel de la réservation (facture / confirmation), joint aux e-mails et WhatsApp ===== */
+async function pdfBooking(b){
+ const c=cfg(),W=1240,H=1754,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ try{await Promise.all([document.fonts.load('600 40px Outfit'),document.fonts.load('400 24px Outfit'),document.fonts.load('48px Gloock')])}catch(e){}
+ const FD='Gloock, Georgia, serif',FB='Outfit, Helvetica, Arial, sans-serif',NAVY='#14233F',MUT='#5B6879',LN='#D9DFE7';
+ const sp=v=>{try{x.letterSpacing=v}catch(e){}};
+ const T=(t,px,y,xx,o={})=>{x.font=`${o.w||400} ${px}px ${o.f||FB}`;x.fillStyle=o.c||'#0E1A2E';x.textAlign=o.a||'left';sp(o.s||'0px');x.fillText(t,xx,y)};
+ const wrap=(t,px,maxW)=>{x.font=`400 ${px}px ${FB}`;sp('0px');const out=[];String(t).split('\n').forEach(par=>{let l='';par.split(/\s+/).forEach(w=>{const n=l?l+' '+w:w;if(x.measureText(n).width>maxW&&l){out.push(l);l=w}else l=n});out.push(l)});return out};
+ const rule=(y,c2)=>{x.fillStyle=c2||LN;x.fillRect(80,y,W-160,2)};
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ // bandeau
+ x.fillStyle=NAVY;x.fillRect(0,0,W,230);
+ T(c.name||'Villa Anjara-Soa',54,100,80,{f:FD,c:'#fff'});
+ T(c.addr||'',24,148,80,{c:'rgba(255,255,255,.78)'});T([c.tel,c.mail].filter(Boolean).join('  ·  '),24,184,80,{c:'rgba(255,255,255,.78)'});
+ const s=stOf(b),isFact=true;
+ T('FACTURE',24,86,W-80,{a:'right',c:'rgba(255,255,255,.7)',w:600,s:'5px'});T(label(b),44,140,W-80,{a:'right',c:'#fff',w:600});T(dmy(ymd(new Date(b.cr||Date.now()))),24,184,W-80,{a:'right',c:'rgba(255,255,255,.78)'});
+ // statut
+ const st=s==='full'?'PAYÉE':s==='dep'?'ACOMPTE REÇU':s==='void'?'ANNULÉE':'À PAYER';
+ x.font=`600 26px ${FB}`;sp('4px');const sw=x.measureText(st).width+56;x.strokeStyle=NAVY;x.lineWidth=3;x.strokeRect(80,282,sw,58);T(st,26,321,80+28,{w:600,c:NAVY,s:'4px'});
+ // méta
+ const cols=[['FACTURÉ À',[b.name||'',b.tel||'',b.email||'']],['ARRIVÉE',[dlong(b.in),'à partir de '+(b.cin||c.cin||'')]],['DÉPART',[dlong(b.out),'avant '+(b.cout||c.cout||'')]],['SÉJOUR',[b.nights+' nuit'+(b.nights>1?'s':''),(b.guests?b.guests+' personne'+(b.guests>1?'s':''):''),(b.rooms?b.rooms+' chambre'+(b.rooms>1?'s':''):'')]]];
+ const cw=(W-160)/4;let my=410;
+ cols.forEach(([h,ls],i)=>{const cx=80+i*cw;T(h,18,my,cx,{c:MUT,w:600,s:'3px'});let yy=my+40;ls.filter(Boolean).forEach((l,j)=>{wrap(l,j?22:26,cw-24).forEach(w=>{T(w,j?22:26,yy,cx,{w:j?400:600,c:j?MUT:'#0E1A2E'});yy+=j?30:34})})});
+ rule(600);
+ // tableau
+ let y=650;T('DÉSIGNATION',18,y,80,{c:MUT,w:600,s:'3px'});T('QUANTITÉ',18,y,600,{c:MUT,w:600,s:'3px'});T('PRIX UNIT.',18,y,930,{c:MUT,w:600,s:'3px',a:'right'});T('MONTANT',18,y,W-80,{c:MUT,w:600,s:'3px',a:'right'});
+ y+=22;rule(y,NAVY);y+=62;
+ const base=b.nights*b.ppn;
+ T('Hébergement, maison entière',28,y,80,{w:600});T(b.nights+' nuit'+(b.nights>1?'s':''),26,y,600);T(nf(b.ppn),26,y,930,{a:'right'});T(nf(base),26,y,W-80,{a:'right'});y+=30;rule(y);
+ if(b.pct>0){y+=58;T('Réduction séjour ('+b.pct+' %)',26,y,80);T('− '+nf(base-b.total),26,y,W-80,{a:'right'});y+=30;rule(y)}
+ // totaux
+ y+=80;const tx=700;
+ T('Total',28,y,tx,{w:600});T(ar(b.total),30,y,W-80,{a:'right',w:600});y+=54;
+ T('Déjà payé',26,y,tx,{c:MUT});T(ar(paid(b)),26,y,W-80,{a:'right',c:MUT});y+=22;
+ x.fillStyle=NAVY;x.fillRect(tx-20,y,W-80-(tx-20),84);y+=56;
+ T('Reste à payer',28,y,tx,{w:600,c:'#fff'});T(ar(rest(b)),32,y,W-100,{a:'right',w:600,c:'#fff'});y+=70;
+ if(!b.x&&rest(b)>0&&paid(b)<depOf(b)){wrap('Acompte demandé ('+c.dep+' %) : '+ar(depOf(b)-paid(b))+', à régler pour confirmer la réservation.',26,W-160).forEach(l=>{T(l,26,y,80,{w:600});y+=36});y+=14}
+ // règlements
+ const pays=(b.pays||[]).filter(p=>!p.x);
+ if(pays.length){y+=20;T('RÈGLEMENTS REÇUS',18,y,80,{c:MUT,w:600,s:'3px'});y+=18;rule(y);pays.slice(0,6).forEach(p=>{y+=48;T(dmy(p.d)+'  ·  '+p.mode,24,y,80);T(ar(p.a),24,y,W-80,{a:'right',w:600});y+=14;rule(y)});y+=20}
+ // conditions
+ if(c.policy){y+=50;T('CONDITIONS',18,y,80,{c:MUT,w:600,s:'3px'});y+=14;wrap(c.policy,22,W-160).slice(0,Math.max(3,Math.floor((1620-y)/32))).forEach(l=>{y+=32;T(l,22,y,80,{c:MUT})})}
+ // pied
+ rule(1640);T('Merci de votre confiance.',26,1692,80,{w:600});T(c.name||'',24,1692,W-80,{a:'right',c:MUT});T('BY STEPHEN',16,1728,W/2,{a:'center',c:'#9AA5B4',s:'4px'});
+ const jpg=atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),jb=new Uint8Array(jpg.length);for(let i=0;i<jpg.length;i++)jb[i]=jpg.charCodeAt(i);
+ const r=pdfWrap(jb,W,H,'',[],'Facture '+label(b));r.name='Facture-'+label(b)+'.pdf';return r}
+const pdfFile=r=>new File([r.bytes],r.name,{type:'application/pdf'});
+function pdfSave(r){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function sendWA(b,text,withPdf){const n=waNum(b&&b.tel);
+ if(!withPdf){window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text),'_blank');toast('WhatsApp ouvert');return}
+ toast('Préparation du PDF…');const r=await pdfBooking(b),f=pdfFile(r);
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp : le PDF est joint');return}}catch(e){if(e&&e.name==='AbortError')return}
+ pdfSave(r);window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text),'_blank');toast('PDF enregistré : glisse-le dans la conversation WhatsApp')}
+async function sendMail(b,to,sub,body,withPdf){
+ const r=withPdf?await pdfBooking(b):null;
+ if(r&&syncOn()&&syncCfg().role!=='staff'){try{await syncCall({action:'mail',to,subject:sub,body,name:cfg().name,reply:okMail(cfg().mail)?cfg().mail:'',pdf:r.b64,pdfname:r.name});return 'sent'}catch(e){}}
+ if(r)pdfSave(r);
+ location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);return r?'saved':'opened'}
+Object.assign(MSG_ACT,{
+ wa:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;await sendWA(b,docText(b),true)},
+ mail:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;const to=(b.email||'').trim();
+  if(!okMail(to)){toast('Ajoute l’adresse e-mail du client (fiche du séjour)');return}
+  try{const r=await sendMail(b,to,'Facture '+label(b)+' · '+cfg().name,docText(b),true);toast(r==='sent'?'E-mail envoyé avec le PDF à '+to:'PDF enregistré : joins-le à ton e-mail')}catch(e){toast('Échec : '+String(e.message||e))}},
+ pdfdl:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;toast('Préparation du PDF…');pdfSave(await pdfBooking(b))},
+ mwa:async()=>{if(!MS||!MS.bid)return;const b=cur().bk.find(x=>x.id===MS.bid);if(!waNum(b&&b.tel)){toast('Pas de numéro de téléphone pour ce client');return}
+  const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),txt=val('mbody');if(MS.k!=='libre')markSent(b,MS.k);persist();await sendWA(b,txt,pdf)},
+ mmail:async()=>{if(!MS)return;const b=MS.bid?cur().bk.find(x=>x.id===MS.bid):null,sub=val('msub'),body=val('mbody');
+  if(MS.all){const bc=[...new Set(cur().bk.filter(x=>okMail(x.email)).map(x=>x.email.trim()))].join(',');location.href='mailto:'+(okMail(cfg().mail)?cfg().mail:'')+'?bcc='+encodeURIComponent(bc)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);toast('Message préparé dans ta messagerie');return}
+  const to=val('mto').trim();if(!okMail(to)){toast('Ajoute l’adresse e-mail du client');return}if(b&&to!==b.email){b.email=to;b.m=Date.now()}
+  const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked);if(b&&MS.k!=='libre')markSent(b,MS.k);persist();
+  try{if(pdf){const r=await pdfBooking(b);pdfSave(r);toast('PDF enregistré : joins-le à ton e-mail')}else toast('Message préparé dans ta messagerie');location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)}catch(e){toast('Échec : '+String(e.message||e))}},
+ msend:async()=>{if(!MS||!MS.bid)return;const b=cur().bk.find(x=>x.id===MS.bid),to=val('mto').trim();if(!okMail(to)){toast('Adresse e-mail invalide');return}
+  const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),bt=document.querySelector('[data-a=msend]');if(bt){bt.disabled=true;bt.textContent='Envoi…'}
+  try{const o={action:'mail',to,subject:val('msub'),body:val('mbody'),name:cfg().name,reply:okMail(cfg().mail)?cfg().mail:''};if(pdf){const r=await pdfBooking(b);o.pdf=r.b64;o.pdfname=r.name}
+   await syncCall(o);if(b&&to!==b.email){b.email=to}
+   if(MS.k!=='libre')markSent(b,MS.k);else{b.m=Date.now();L('go','Message envoyé','libre · '+b.name)}closeM();render();toast('E-mail envoyé à '+to+(pdf?' avec le PDF':''))}
+  catch(e){if(bt){bt.disabled=false;bt.textContent='Envoyer d’ici, avec le PDF'}toast('Échec : '+String(e.message||e))}}
+});
 </script>
 </body>
 </html>

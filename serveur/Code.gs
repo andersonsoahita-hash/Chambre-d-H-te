@@ -427,6 +427,7 @@ function mail_(q, who) {
     var o = { name: String(q.name || 'Villa Anjara-Soa').slice(0, 80) };
     if (q.reply && /^[^\s@]+@[^\s@]+$/.test(q.reply)) o.replyTo = q.reply;
     if (q.bcc) o.bcc = String(q.bcc);
+    if (q.pdf && String(q.pdf).length < 8000000) o.attachments = [Utilities.newBlob(Utilities.base64Decode(String(q.pdf)), 'application/pdf', String(q.pdfname || 'Facture.pdf').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'Facture.pdf')];
     MailApp.sendEmail(to, String(q.subject || '').slice(0, 200), String(q.body || '').slice(0, 8000), o);
     return { ok: true };
   } catch (e) { return { ok: false, erreur: 'quota_ou_refus: ' + e.message }; }
@@ -482,7 +483,9 @@ function envoiAuto() {
       due.forEach(function (k) {
         var t = tpl[k]; if (!t || !t.s || !t.b) return;
         try {
-          MailApp.sendEmail(b.email, rendu_(t.s, b, c), rendu_(t.b, b, c), { name: c.name || 'Villa Anjara-Soa' });
+          var mo = { name: c.name || 'Villa Anjara-Soa' };
+          try { mo.attachments = [facturePdf_(b, c)]; } catch (e2) {}
+          MailApp.sendEmail(b.email, rendu_(t.s, b, c), rendu_(t.b, b, c), mo);
           b.snt = b.snt || {}; b.snt[k] = now; b.m = now; env++;
           data[i] = [++seq, 'bk', r[2], now, JSON.stringify(b), 'serveur', now];
         } catch (e) {}
@@ -506,4 +509,27 @@ function envoyerAcces_(u, lien, pdf, villa) {
   var o = { to: u.email, subject: 'Votre accès à la ' + villa, body: texte, htmlBody: html, name: villa };
   if (pdf && pdf.length < 8000000) o.attachments = [Utilities.newBlob(Utilities.base64Decode(pdf), 'application/pdf', 'Acces-Villa-Anjara-Soa.pdf')];
   MailApp.sendEmail(o);
+}
+
+
+/* ---------- PDF de la facture (joint aux envois automatiques) ---------- */
+function facturePdf_(b, c) {
+  var paye = 0; (b.pays || []).forEach(function (p) { if (!p.x) paye += +p.a || 0; });
+  var tot = +b.total || 0, reste = Math.max(0, tot - paye), base = (+b.nights || 0) * (+b.ppn || 0);
+  var ref = 'VAH-' + (b.yr || jour_(new Date()).slice(0, 4)) + '-' + (b.no ? ('00000' + b.no).slice(-5) : 'en attente');
+  var st = b.x ? 'ANNULÉE' : (tot > 0 && paye >= tot) ? 'PAYÉE' : paye > 0 ? 'ACOMPTE REÇU' : 'À PAYER';
+  function e(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var h = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#0E1A2E;margin:0;font-size:13px">' +
+    '<table width="100%" cellpadding="18" style="background:#14233F;color:#fff"><tr><td><div style="font-size:24px;font-weight:bold">' + e(c.name || 'Villa Anjara-Soa') + '</div><div style="color:#c8d2e2;font-size:12px">' + e(c.addr) + '<br>' + e([c.tel, c.mail].filter(String).join(' · ')) + '</div></td>' +
+    '<td align="right"><div style="font-size:11px;letter-spacing:2px;color:#c8d2e2">FACTURE</div><div style="font-size:20px;font-weight:bold">' + e(ref) + '</div></td></tr></table>' +
+    '<div style="padding:22px 24px"><div style="display:inline-block;border:2px solid #14233F;padding:5px 14px;font-weight:bold;letter-spacing:2px;color:#14233F">' + st + '</div>' +
+    '<table width="100%" cellpadding="6" style="margin-top:18px"><tr style="color:#5B6879;font-size:10px;letter-spacing:2px"><td>FACTURÉ À</td><td>ARRIVÉE</td><td>DÉPART</td><td>SÉJOUR</td></tr><tr valign="top">' +
+    '<td><b>' + e(b.name) + '</b><br>' + e(b.tel) + '<br>' + e(b.email) + '</td><td><b>' + e(dateFr_(b.in)) + '</b><br>dès ' + e(b.cin || c.cin) + '</td><td><b>' + e(dateFr_(b.out)) + '</b><br>avant ' + e(b.cout || c.cout) + '</td><td><b>' + b.nights + ' nuit' + (b.nights > 1 ? 's' : '') + '</b><br>' + (b.guests ? b.guests + ' pers.' : '') + '</td></tr></table>' +
+    '<table width="100%" cellpadding="8" style="margin-top:18px;border-top:2px solid #14233F"><tr style="color:#5B6879;font-size:10px;letter-spacing:2px"><td>DÉSIGNATION</td><td>QUANTITÉ</td><td align="right">PRIX UNIT.</td><td align="right">MONTANT</td></tr>' +
+    '<tr style="border-bottom:1px solid #D9DFE7"><td><b>Hébergement, maison entière</b></td><td>' + b.nights + ' nuit' + (b.nights > 1 ? 's' : '') + '</td><td align="right">' + ar_(b.ppn || 0) + '</td><td align="right">' + ar_(base) + '</td></tr>' +
+    (b.pct > 0 ? '<tr><td>Réduction séjour (' + b.pct + ' %)</td><td></td><td></td><td align="right">− ' + ar_(base - tot) + '</td></tr>' : '') + '</table>' +
+    '<table width="55%" align="right" cellpadding="8" style="margin-top:14px"><tr><td><b>Total</b></td><td align="right"><b>' + ar_(tot) + '</b></td></tr><tr style="color:#5B6879"><td>Déjà payé</td><td align="right">' + ar_(paye) + '</td></tr><tr style="background:#14233F;color:#fff"><td><b>Reste à payer</b></td><td align="right"><b>' + ar_(reste) + '</b></td></tr></table>' +
+    '<div style="clear:both"></div>' + (c.policy ? '<div style="margin-top:30px;color:#5B6879;font-size:11px"><b>CONDITIONS</b><br>' + e(c.policy).replace(/\n/g, '<br>') + '</div>' : '') +
+    '<div style="margin-top:34px;border-top:1px solid #D9DFE7;padding-top:10px"><b>Merci de votre confiance.</b> <span style="color:#5B6879">' + e(c.name) + '</span></div></div></body></html>';
+  return Utilities.newBlob(h, 'text/html', 'f.html').getAs('application/pdf').setName('Facture-' + ref + '.pdf');
 }
