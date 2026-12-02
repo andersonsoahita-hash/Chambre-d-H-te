@@ -275,6 +275,33 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .md{background:var(--gl);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--gl-b)}
 .paper,.paper *{-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:860px){.main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.tiles{grid-template-columns:1fr}.tabs button{min-height:58px}}
+
+/* ===== Sobre et professionnel : neutres + un seul accent ===== */
+:root{--st-free:#fff;--tx-free:#0E1A2E;--st-res:#E4C05A;--st-dep:#DD9650;--st-full:#C65A55;--st-blk:#8A94A1;--st-prs:#7D6AA6;--st-cln:#4F8A97;--shadow:0 1px 2px rgba(14,26,46,.05);--bg:#F4F6F9;--line:#DDE3EB}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-free:#14203A;--tx-free:#C9D6EA;--bg:#0A1120;--shadow:none}}
+:root[data-theme="dark"]{--st-free:#14203A;--tx-free:#C9D6EA;--bg:#0A1120;--shadow:none}
+body::before{display:none}
+.card:not(.hero),.item,.tile,.md{background:var(--surface);border-color:var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+.tabs{background:var(--surface)!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-top-color:var(--line)!important}
+h1,h2,h3{font-family:var(--fb);font-weight:600;letter-spacing:-.015em}
+h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
+.side{background:#0F1B33}
+.nav button.on{background:rgba(255,255,255,.1)}
+.card.hero{background:#14233F;border:0}
+.big{min-height:64px;font-size:17px;border-radius:14px;box-shadow:none}
+.big.a{background:#14233F}
+.big.b{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+.go{min-height:72px;border-radius:14px;box-shadow:none}
+.go.in,.go.out{background:#14233F}
+.go b{font-size:17px}
+.tile.k{border-left:1px solid var(--gl-b,var(--line))}
+.tile b{font-weight:600}
+.warn{border:1px solid var(--line);border-left:3px solid var(--red);background:var(--surface)}
+.day{border:1px solid var(--line)}
+.day.today .dn{background:var(--brand);color:#fff}
+.cal{box-shadow:none;border-radius:14px}
+.card,.tile,.cal{border-radius:14px}
+.leg i{box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </head>
 <body>
