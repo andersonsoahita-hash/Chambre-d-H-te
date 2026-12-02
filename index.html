@@ -1007,9 +1007,9 @@ function gateHtml(){const r=reqGet(),m=GST.mode,logo=LOGO;
  else if(m==='wait')body=`<h2>Demande envoyée</h2><div class="gwait"><i></i><i></i><i></i></div><p class="gnote"><b>${esc(r&&r.nom||'')}</b>, ta demande attend la validation de l’administrateur. Dès qu’il l’aura validée, tu recevras un code par e-mail à <b>${esc(r&&r.email||'')}</b>, valable 15 minutes et utilisable une seule fois.</p>
   <button class="btn w" data-a="gmode" data-v="code">J’ai reçu mon code</button><button class="link gl" data-a="gnew">Refaire une demande</button>`;
  else if(m==='refuse')body=`<h2>Demande refusée</h2><p class="gnote">L’administrateur n’a pas validé cette demande.</p><button class="btn w" data-a="gnew">Refaire une demande</button>`;
- else body=`<h2>Entre ton code</h2><p class="gnote">Le code reçu par e-mail est valable 15 minutes et ne s’utilise qu’une fois. L’administrateur principal utilise sa clé admin (elle ne change pas).</p>
+ else body=`<h2>Entre ton code</h2>${GST.info?`<p class="gnote"><b>${esc(GST.info)}</b></p>`:''}<p class="gnote">Le code reçu par e-mail est valable 15 minutes et ne s’utilise qu’une fois. L’administrateur principal saisit d’abord sa clé admin : un code lui est alors envoyé par e-mail.</p>
   <div class="field"><label for="g_mail">Adresse e-mail</label><input id="g_mail" type="email" inputmode="email" autocomplete="email" value="${esc(r&&r.email||'')}"></div>
-  <div class="field"><label for="g_code">Code reçu par e-mail ou clé admin</label><input id="g_code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" data-enter="gcode" style="letter-spacing:.12em;font-size:20px;text-align:center"></div>
+  <div class="field"><label for="g_code">Code reçu par e-mail, ou clé admin</label><input id="g_code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" data-enter="gcode" style="letter-spacing:.12em;font-size:20px;text-align:center"></div>
   <div class="err" id="g_err">${esc(GST.msg)}</div><button class="btn g w" data-a="gcode" ${GST.busy?'disabled':''}>${GST.busy?'Vérification…':'Entrer'}</button>
   <button class="link gl" data-a="gmode" data-v="ask">Faire une demande d’accès</button>`;
  return `<div class="g-bg"></div><div class="g-in"><div class="sp-logo g-logo">${logo}</div><div class="sp-t">VILLA<br>ANJARA-SOA</div><span class="sp-l"></span><small class="g-sub">${RESP_PAGE?'Réservations':'Diego-Suarez'}</small>
@@ -1033,7 +1033,7 @@ async function accEnter(j,url){if(RESP_PAGE)j={...j,role:'staff'};syncSet({url:u
  if(j.role==='staff'){setRole('staff',j.nom||'Responsable');L('edit','Appareil connecté en mode responsable des réservations',j.nom||'')}else{setRole('owner');L('edit','Appareil connecté',(j.role==='principal'?'administrateur principal':'administrateur')+' · '+(j.nom||''))}
  await syncTick(true);stack=[];view='home';sub=null;gateHide();render();toast('Bienvenue '+(j.nom||''))}
 const ACC_ACT={
- gmode:D=>{GST.mode=D.v;GST.msg='';gateShow()},
+ gmode:D=>{GST.mode=D.v;GST.msg='';GST.info='';gateShow()},
  gnew:()=>{reqSet(null);GST.mode='ask';GST.msg='';gateShow()},
  gdemande:async()=>{const nom=val('g_nom').trim(),email=val('g_mail').trim().toLowerCase();
   if(nom.length<2){GST.msg='Indique ton nom.';gateShow();return}if(!okMail(email)){GST.msg='Adresse e-mail invalide.';gateShow();return}
@@ -1042,7 +1042,7 @@ const ACC_ACT={
   catch(e){GST.busy=false;GST.msg=String(e.message||e);gateShow()}},
  gcode:async()=>{const email=val('g_mail').trim().toLowerCase(),code=val('g_code').trim();if(!okMail(email)||!code){GST.msg='Indique ton adresse e-mail et le code.';gateShow();return}
   GST.busy=true;GST.msg='';gateShow();
-  try{const j=await syncCall({action:'connecter',email,code});GST.busy=false;await accEnter(j)}
+  try{const j=await syncCall({action:'connecter',email,code});GST.busy=false;if(j.etape==='code'){GST.info='Un code vient d’être envoyé à '+email+'. Saisis-le ci-dessous : il est valable 15 minutes.';GST.msg='';gateShow();const c=$('#g_code');if(c){c.value='';c.focus()}return}GST.info='';await accEnter(j)}
   catch(e){GST.busy=false;GST.msg=String(e.message||e);gateShow()}},
  syconnect:async()=>{const u=DEFAULT_SERVER||val('sy_url').trim(),email=val('sy_mail').trim().toLowerCase(),code=val('sy_code').trim(),er=document.getElementById('sy_err');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u)){er.textContent='L’adresse doit ressembler à https://script.google.com/macros/s/…/exec';return}

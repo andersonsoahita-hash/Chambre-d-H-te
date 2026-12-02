@@ -123,10 +123,16 @@ function codeCheck_(email, code) {
   }
   return { erreur: 'code_incorrect' };
 }
-function mailCode_(email, nom, code) {
-  MailApp.sendEmail(email, 'Votre code d\'accès à la Villa Anjara-Soa',
-    'Bonjour' + (nom ? ' ' + nom : '') + ',\n\nVotre demande d\'accès a été validée.\n\nVotre code : ' + code + '\n\nIl est valable ' + CODE_MIN + ' minutes et ne peut être utilisé qu\'une seule fois. Saisissez-le dans l\'application, sur la page d\'accès.\n\nSi vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.\n\nVilla Anjara-Soa',
-    { name: 'Villa Anjara-Soa' });
+function mailCode_(email, nom, code, motif) {
+  var intro = motif === 'connexion' ? 'Voici votre code pour terminer la connexion à l\'application.' : 'Votre demande d\'accès a été validée.';
+  var texte = 'Bonjour' + (nom ? ' ' + nom : '') + ',\n\n' + intro + '\n\nVotre code : ' + code + '\n\nIl est valable ' + CODE_MIN + ' minutes et ne peut être utilisé qu\'une seule fois. Saisissez-le dans l\'application, sur la page d\'accès.\n\nSi vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.\n\nVilla Anjara-Soa';
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#14233F">' +
+    '<div style="background:#14233F;color:#fff;padding:28px 24px;border-radius:18px 18px 0 0;text-align:center"><div style="font-size:11px;letter-spacing:5px;opacity:.8">DIEGO-SUAREZ</div><div style="font-size:23px;letter-spacing:5px;margin-top:8px">VILLA ANJARA-SOA</div><div style="height:2px;width:80px;background:#F2B83A;margin:14px auto 0"></div></div>' +
+    '<div style="padding:26px 24px;background:#F4F7FB;border-radius:0 0 18px 18px;line-height:1.55"><p style="margin:0 0 10px;font-size:17px">Bonjour' + (nom ? ' ' + esc_(nom) : '') + ',</p><p style="margin:0 0 18px">' + esc_(intro) + '</p>' +
+    '<div style="background:#fff;border:1px solid #D6DEE8;border-radius:16px;padding:20px;text-align:center;margin:0 0 18px"><div style="font-size:12px;letter-spacing:3px;color:#5B6B80">VOTRE CODE</div><div style="font-size:40px;font-weight:bold;letter-spacing:10px;margin:8px 0 4px;color:#14233F">' + code + '</div><div style="font-size:13px;color:#5B6B80">Valable ' + CODE_MIN + ' minutes · usage unique</div></div>' +
+    '<p style="margin:0 0 14px">Saisissez-le dans l\'application, sur la page d\'accès.</p>' +
+    '<p style="margin:0;font-size:12px;color:#5B6B80">Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message : sans ce code, personne ne peut entrer.</p></div><p style="text-align:center;font-size:11px;color:#8896A8;margin:12px 0 0">by Stephen</p></div>';
+  MailApp.sendEmail({ to: email, subject: 'Votre code d\'accès à la Villa Anjara-Soa', body: texte, htmlBody: html, name: 'Villa Anjara-Soa' });
 }
 function limite_(cle, max, secondes) {
   var c = CacheService.getScriptCache(), n = +(c.get(cle) || 0);
@@ -180,7 +186,11 @@ function connecter_(q) {
   var r, ch = prop_().getProperty('cle_hash');
   if (u0 && u0.role === 'principal' && ch && cleNorm_(q.code).length >= 12) {
     if (!limite_('cle_' + email, 8, 3600)) return { ok: false, erreur: 'trop_essais' };
-    r = sha_('cle|' + cleNorm_(q.code)) === ch ? { role: 'principal' } : { erreur: 'code_incorrect' };
+    if (sha_('cle|' + cleNorm_(q.code)) !== ch) return { ok: false, erreur: 'code_incorrect' };
+    if (!limite_('cm_' + email, 6, 3600)) return { ok: false, erreur: 'trop_essais' };
+    var cp = code_(); codeSet_(email, cp, 'principal', CODE_MIN);
+    try { mailCode_(email, u0.nom, cp, 'connexion'); } catch (e) { return { ok: false, erreur: 'mail_refuse: ' + e.message }; }
+    return { ok: true, etape: 'code', now: Date.now() };
   } else r = codeCheck_(email, q.code);
   if (!r || r.erreur) return { ok: false, erreur: r ? r.erreur : 'code_incorrect' };
   var u = userFind_(email);
