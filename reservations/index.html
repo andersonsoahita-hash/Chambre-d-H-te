@@ -738,6 +738,7 @@ function vSet(){
  <button class="btn w" data-a="staffAsk">Passer cet appareil en mode employé</button>
  <p class="note">Pour revenir en mode propriétaire sur cet appareil, il faudra ton code : note-le bien.</p></div>
  ${accCard()}
+ ${typeof waCard==='function'?waCard():''}
  ${syncCard()}
  <h2>Données</h2><div class="card"><div class="row"><button class="btn" data-a="demoOn">Voir la démonstration</button><button class="btn" data-a="export">Copie de secours</button><button class="btn" data-a="import">Restaurer</button></div><input type="file" id="impf" accept="application/json" hidden>
  <p class="note">Les données sont gardées sur cet appareil, même sans connexion. Avec la synchronisation, elles sont aussi copiées dans le Google Sheet de la villa. Fais quand même une copie de secours de temps en temps.</p>
@@ -874,7 +875,7 @@ function mkDemo(){
    ont changé, en arrière-plan : juste après une saisie, puis toutes les quelques secondes. Hors ligne, rien n'est perdu : tout part au retour du réseau.
    Les paiements d'un même séjour saisis sur deux appareils s'additionnent ; une annulation l'emporte toujours ; le serveur donne les numéros de facture. */
 const SYK='vahinyr_sync',S2K='vahinyr_s2';
-const RESP_PAGE=!!window.VILLA_RESP;const SYERR={trop_appareils:'Cette personne utilise déjà le maximum d’appareils : demande à l’administrateur de libérer un appareil.',acces_coupe:'Cet accès a été coupé par l’administrateur.',code_incorrect:'Code incorrect.',trop_essais:'Trop d’essais. Réessaie dans 1 heure.',interdit:'Action réservée au propriétaire.',email_invalide:'Adresse e-mail invalide.'};
+const RESP_PAGE=!!window.VILLA_RESP;const SYERR={wa_fenetre_fermee:'WhatsApp refuse : ce client ne vous a pas écrit depuis plus de 24 h. Crée le modèle de message dans Réglages › WhatsApp automatique.',numero_invalide:'Numéro de téléphone invalide pour WhatsApp (ajoute l’indicatif, ex. +261 34…).',trop_appareils:'Cette personne utilise déjà le maximum d’appareils : demande à l’administrateur de libérer un appareil.',acces_coupe:'Cet accès a été coupé par l’administrateur.',code_incorrect:'Code incorrect.',trop_essais:'Trop d’essais. Réessaie dans 1 heure.',interdit:'Action réservée au propriétaire.',email_invalide:'Adresse e-mail invalide.'};
 const syncCfg=()=>{try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return{}}};
 const syncSet=o=>{try{localStorage.setItem(SYK,JSON.stringify({...syncCfg(),...o}))}catch(e){}};
 const syncOn=()=>{const c=syncCfg();return !training&&!!c.url&&!!c.act&&!!c.dev&&!!c.tok};
@@ -962,20 +963,21 @@ const tomb=(t,tid)=>{if(training)return;(REAL.gone=REAL.gone||[]).push({id:uid()
 
 
 /* ===== Messages aux clients (by Stephen) ===== */
-const MK=[['conf','Confirmation de réservation'],['j1','On a hâte de vous recevoir'],['j2','Dernières infos avant l’arrivée'],['solde','Rappel du solde'],['bye','Merci de votre séjour'],['libre','Message libre ou annonce']];
+const MK=[['conf','Confirmation de réservation'],['fact','Envoi de la facture'],['j1','On a hâte de vous recevoir'],['j2','Dernières infos avant l’arrivée'],['solde','Rappel du solde'],['bye','Merci de votre séjour'],['libre','Message libre ou annonce']];
 const MKL=Object.fromEntries(MK);
 const TPL0={
- conf:{s:'Votre séjour à {villa} est confirmé',b:'{salut},\n\nNous avons le plaisir de confirmer votre séjour à {villa} du {arrivee} au {depart}, soit {nuits}.\n\nLe montant total du séjour est de {total}. Un acompte de {acompte} permet de garantir vos dates. Reste à régler à ce jour : {reste}.\n\n{conditions}\n\nPour toute question, écrivez-nous en répondant à ce message ou appelez-nous au {tel}.\n\nAu plaisir de vous accueillir,\n{villa}'},
- j1:{s:'Nous avons hâte de vous recevoir à {villa}',b:'{salut},\n\nDans quelques jours, vous serez à {villa} : nous vous attendons le {arrivee} à partir de {heure_arrivee}. Toute la maison sera prête pour vous accueillir.\n\nSi votre programme change (heure d’arrivée, nombre de personnes), dites-le-nous simplement en répondant à ce message ou au {tel}.\n\nNous avons hâte de vous recevoir.\n\n{villa}'},
- j2:{s:'Votre arrivée à {villa} approche',b:'{salut},\n\nPetit mot pour vous dire que tout est prêt : nous vous attendons le {arrivee} à partir de {heure_arrivee}.\n\nAdresse : {adresse}\nPour nous joindre à votre arrivée : {tel}\n\nBon voyage, et à très bientôt.\n\n{villa}'},
- solde:{s:'Rappel : solde de votre séjour à {villa}',b:'{salut},\n\nPetit rappel concernant votre séjour du {arrivee} au {depart} : il reste {reste} à régler. Vous pouvez le faire à votre arrivée, ou avant par MVola, Orange Money ou virement : dites-le-nous et nous vous indiquerons comment.\n\nMerci beaucoup.\n\n{villa}'},
- bye:{s:'Merci d’avoir séjourné chez nous',b:'{salut},\n\nMerci d’avoir séjourné à {villa}. Ce fut un plaisir de vous accueillir, et nous espérons que vous gardez un bon souvenir de votre passage.\n\nSi vous avez un instant, dites-nous ce que vous avez aimé et ce que nous pouvons améliorer : votre avis nous aide beaucoup.\n\nNous espérons vous revoir bientôt.\n\nChaleureusement,\n{villa}'},
+ conf:{s:'Votre séjour à {villa} est confirmé',b:'{salut},\n\nMerci beaucoup d’avoir choisi {villa} ! C’est avec plaisir que nous vous confirmons votre séjour du {arrivee} au {depart} ({nuits}).\n\nLe total est de {total}. Un acompte de {acompte} nous permet de bloquer vos dates, et il reste {reste} à régler à ce jour.\n\n{conditions}\n\nSi vous avez la moindre question, répondez simplement à ce message ou appelez-nous au {tel}.\n\nÀ très bientôt,\n{villa}'},
+ fact:{s:'Votre facture · {villa}',b:'{salut},\n\nMerci pour votre confiance ! Je vous envoie votre facture pour votre séjour du {arrivee} au {depart}. {solde}\n\nSi quelque chose n’est pas clair, répondez-moi ici, c’est avec plaisir.\n\nBien cordialement,\n{villa}'},
+ j1:{s:'Nous avons hâte de vous recevoir à {villa}',b:'{salut},\n\nPlus que quelques jours avant votre arrivée ! Nous vous attendons le {arrivee} à partir de {heure_arrivee}, et la maison sera prête pour vous.\n\nSi votre programme change (heure d’arrivée, nombre de personnes), dites-le-nous simplement en répondant ici ou au {tel}.\n\nNous avons hâte de vous accueillir,\n{villa}'},
+ j2:{s:'Votre arrivée à {villa} approche',b:'{salut},\n\nUn petit mot pour vous dire que tout est prêt : nous vous attendons le {arrivee} à partir de {heure_arrivee}.\n\nAdresse : {adresse}\nPour nous joindre à votre arrivée : {tel}\n\nBon voyage, et à très bientôt !\n{villa}'},
+ solde:{s:'Rappel : solde de votre séjour à {villa}',b:'{salut},\n\nUn petit rappel amical pour votre séjour du {arrivee} au {depart} : il reste {reste} à régler. Vous pouvez le faire à votre arrivée, ou avant par MVola, Orange Money ou virement. Dites-le-nous et nous vous indiquerons comment faire.\n\nMerci beaucoup !\n{villa}'},
+ bye:{s:'Merci d’avoir séjourné chez nous',b:'{salut},\n\nMerci d’avoir séjourné à {villa} ! Ce fut un vrai plaisir de vous accueillir, et nous espérons que vous gardez un bon souvenir de votre passage.\n\nSi vous avez un instant, dites-nous ce que vous avez aimé et ce que nous pourrions améliorer : votre avis nous aide beaucoup.\n\nNous espérons vous revoir bientôt,\nChaleureusement,\n{villa}'},
  libre:{s:'Une nouvelle de {villa}',b:'{salut},\n\n\n\nCordialement,\n{villa}'}};
 const tplOf=k=>{const o=(cfg().tpl||{})[k];return {s:(o&&o.s)||TPL0[k].s,b:(o&&o.b)||TPL0[k].b}};
 const FRD=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-function msgFill(t,b){const c=cfg(),v={salut:b&&b.name?'Bonjour '+b.name:'Bonjour',nom:b?b.name:'',villa:c.name||'Villa Anjara-Soa',tel:c.tel||'',adresse:c.addr||'',
+function msgFill(t,b){const c=cfg(),v={salut:b&&b.name?'Bonjour '+(prenom(b.name)||b.name):'Bonjour',nom:b?b.name:'',villa:c.name||'Villa Anjara-Soa',tel:c.tel||'',adresse:c.addr||'',
   arrivee:b?FRD(b.in):'',depart:b?FRD(b.out):'',nuits:b?b.nights+(b.nights>1?' nuits':' nuit'):'',heure_arrivee:b?(b.cin||c.cin):c.cin,heure_depart:b?(b.cout||c.cout):c.cout,
-  total:b?ar(b.total):'',acompte:b?ar(Math.round(b.total*(c.dep||50)/100)):'',reste:b?ar(rest(b)):'',conditions:c.policy||''};
+  total:b?ar(b.total):'',acompte:b?ar(Math.round(b.total*(c.dep||50)/100)):'',reste:b?ar(rest(b)):'',conditions:c.policy||'',solde:b?(rest(b)>0?'Il reste '+ar(rest(b))+' à régler.':'Votre séjour est entièrement réglé, merci !'):''};
  return String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m).replace(/\n{3,}/g,'\n\n').replace(/\n\n+$/,'\n')}
 const waNum=t=>{let d=String(t||'').replace(/[^\d+]/g,'');if(!d)return '';if(d[0]==='+')return d.slice(1);if(d.startsWith('00'))return d.slice(2);if(d[0]==='0'&&d.length===10)return '261'+d.slice(1);return d};
 const okMail=s=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(s||'').trim());
@@ -1394,27 +1396,36 @@ const pdfFile=r=>new File([r.bytes],r.name,{type:'application/pdf'});
 function pdfSave(r){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const isMob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 async function pdfLink(r){if(!syncOn()||syncCfg().role==='staff')return '';try{const j=await syncCall({action:'pdf_lien',pdf:r.b64,pdfname:r.name});return (j&&j.url)||''}catch(e){return ''}}
+let WAON=null;
+const prenom=n=>{const t=String(n||'').trim();if(/^(famille|fam\.?|m\.|mme|mr|monsieur|madame|mlle)\s/i.test(t))return t;const w=t.split(/\s+/),m=w.filter(x=>x!==x.toUpperCase()||x.length<2);return w.length>1&&m[0]?m[0]:t};
+async function waDirect(b,text,r){if(WAON===false||!syncOn()||syncCfg().role==='staff')return 'off';
+ try{await syncCall({action:'wa_envoi',to:waNum(b&&b.tel),text,pdf:r?r.b64:'',pdfname:r?r.name:'',vars:[prenom(b.name),cfg().name,dsh(b.in),dsh(b.out),ar(rest(b))]});WAON=true;return 'ok'}
+ catch(e){const m=String(e.message||e);if(/wa_non_configure/.test(m)){WAON=false;return 'off'}return m}}
 async function sendWA(b,text,withPdf){const n=waNum(b&&b.tel),go=t=>window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(t),'_blank');
- if(!withPdf){go(text);toast('WhatsApp ouvert');return}
- toast('Préparation de la facture PDF…');const r=await pdfBooking(b),f=pdfFile(r),canF=!!(navigator.canShare&&navigator.canShare({files:[f]}));
- if(canF&&isMob()){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp : le PDF est joint');return}catch(e){if(e&&e.name==='AbortError')return}}
+ const r=withPdf?await pdfBooking(b):null;
+ if(n){toast('Envoi sur WhatsApp…');const d=await waDirect(b,text,r);
+  if(d==='ok'){toast('Envoyé sur WhatsApp à '+b.name+(r?', facture PDF jointe':''));return true}
+  if(d!=='off'){toast('WhatsApp : '+d);return false}}
+ if(!r){go(text);toast('WhatsApp ouvert');return true}
+ const f=pdfFile(r),canF=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+ if(canF&&isMob()){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp : le PDF est joint');return true}catch(e){if(e&&e.name==='AbortError')return false}}
  const url=await pdfLink(r);
- if(url){go(text+'\n\nVotre facture en PDF : '+url);toast('WhatsApp ouvert : le lien de la facture PDF est dans le message');return}
- if(canF){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp ou Mail : le PDF est joint');return}catch(e){if(e&&e.name==='AbortError')return}}
- pdfSave(r);go(text);toast('Serveur non connecté : PDF enregistré, à glisser dans WhatsApp')}
+ if(url){go(text+'\n\nVotre facture en PDF : '+url);toast('WhatsApp ouvert : le lien de la facture PDF est dans le message');return true}
+ if(canF){try{await navigator.share({files:[f],text,title:r.name});toast('Choisis WhatsApp ou Mail : le PDF est joint');return true}catch(e){if(e&&e.name==='AbortError')return false}}
+ pdfSave(r);go(text);toast('Serveur non connecté : PDF enregistré, à glisser dans WhatsApp');return true}
 async function sendMail(b,to,sub,body,withPdf){
  const r=withPdf?await pdfBooking(b):null;
  if(r&&syncOn()&&syncCfg().role!=='staff'){try{await syncCall({action:'mail',to,subject:sub,body,name:cfg().name,reply:okMail(cfg().mail)?cfg().mail:'',pdf:r.b64,pdfname:r.name});return 'sent'}catch(e){}}
  let b2=body;if(r){const u=await pdfLink(r);if(u)b2=body+'\n\nVotre facture en PDF : '+u;else pdfSave(r)}
  location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(b2);return r?'opened':'opened'}
 Object.assign(MSG_ACT,{
- wa:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;await sendWA(b,docText(b),true)},
+ wa:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;if(await sendWA(b,msgFill(tplOf('fact').b,b),true)){markSent(b,'fact');persist()}},
  mail:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;const to=(b.email||'').trim();
   if(!okMail(to)){toast('Ajoute l’adresse e-mail du client (fiche du séjour)');return}
-  try{const r=await sendMail(b,to,'Facture '+label(b)+' · '+cfg().name,docText(b),true);toast(r==='sent'?'E-mail envoyé avec le PDF à '+to:'E-mail préparé : le lien de la facture PDF est dans le message')}catch(e){toast('Échec : '+String(e.message||e))}},
+  try{const r=await sendMail(b,to,msgFill(tplOf('fact').s,b),msgFill(tplOf('fact').b,b),true);markSent(b,'fact');persist();toast(r==='sent'?'E-mail envoyé avec le PDF à '+to:'E-mail préparé : le lien de la facture PDF est dans le message')}catch(e){toast('Échec : '+String(e.message||e))}},
  pdfdl:async D=>{const b=cur().bk.find(x=>x.id===D.id);if(!b)return;toast('Préparation du PDF…');pdfSave(await pdfBooking(b))},
  mwa:async()=>{if(!MS||!MS.bid)return;const b=cur().bk.find(x=>x.id===MS.bid);if(!waNum(b&&b.tel)){toast('Pas de numéro de téléphone pour ce client');return}
-  const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),txt=val('mbody');if(MS.k!=='libre')markSent(b,MS.k);persist();await sendWA(b,txt,pdf)},
+  const pdf=!!(document.getElementById('mpdf')&&document.getElementById('mpdf').checked),txt=val('mbody');const ok=await sendWA(b,txt,pdf);if(ok){if(MS.k!=='libre')markSent(b,MS.k);persist()}},
  mmail:async()=>{if(!MS)return;const b=MS.bid?cur().bk.find(x=>x.id===MS.bid):null,sub=val('msub'),body=val('mbody');
   if(MS.all){const bc=[...new Set(cur().bk.filter(x=>okMail(x.email)).map(x=>x.email.trim()))].join(',');location.href='mailto:'+(okMail(cfg().mail)?cfg().mail:'')+'?bcc='+encodeURIComponent(bc)+'&subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);toast('Message préparé dans ta messagerie');return}
   const to=val('mto').trim();if(!okMail(to)){toast('Ajoute l’adresse e-mail du client');return}if(b&&to!==b.email){b.email=to;b.m=Date.now()}
@@ -1426,6 +1437,19 @@ Object.assign(MSG_ACT,{
    await syncCall(o);if(b&&to!==b.email){b.email=to}
    if(MS.k!=='libre')markSent(b,MS.k);else{b.m=Date.now();L('go','Message envoyé','libre · '+b.name)}closeM();render();toast('E-mail envoyé à '+to+(pdf?' avec le PDF':''))}
   catch(e){if(bt){bt.disabled=false;bt.textContent='Envoyer d’ici, avec le PDF'}toast('Échec : '+String(e.message||e))}}
+});
+
+function waCard(){if(training||!syncOn()||syncCfg().role!=='principal')return '';
+ return `<h2>WhatsApp automatique <b>message + facture PDF en un clic</b></h2><div class="card">
+ <p class="note" style="margin:0 0 10px">Quand c’est réglé, le bouton WhatsApp envoie directement le message et la facture PDF au client : rien d’autre à faire. À mettre en place une fois (compte WhatsApp Business de Meta).</p>
+ <div class="field"><label for="wa_phone">Identifiant du numéro WhatsApp (Phone number ID)</label><input id="wa_phone" inputmode="numeric" autocomplete="off" placeholder="ex. 123456789012345"></div>
+ <div class="field"><label for="wa_token">Jeton d’accès permanent</label><input id="wa_token" type="password" autocomplete="off" placeholder="collé une seule fois, jamais affiché"></div>
+ <div class="field"><label for="wa_tpl">Nom du modèle de message (pour écrire en premier à un client)</label><input id="wa_tpl" autocomplete="off" placeholder="facture_sejour" value="facture_sejour"></div>
+ <div class="row"><button class="btn g" data-a="wasave">Enregistrer</button><button class="btn" data-a="waclear">Désactiver</button></div>
+ <details style="margin-top:10px"><summary><b>Comment faire, pas à pas</b></summary><p class="note">1. Sur developers.facebook.com, crée une app « Business » et ajoute le produit WhatsApp. 2. Ajoute le numéro de la villa : tu obtiens le « Phone number ID ». 3. Dans Business Settings › Utilisateurs système, crée un jeton permanent (droits whatsapp_business_messaging et whatsapp_business_management). 4. Dans WhatsApp Manager › Modèles de message, crée le modèle <b>facture_sejour</b> (catégorie Utilitaire, langue Français, en-tête Document) avec ce texte : « Bonjour {{1}}, merci pour votre confiance ! Voici votre facture pour votre séjour à {{2}} du {{3}} au {{4}}. Reste à régler : {{5}}. N’hésitez pas à nous répondre ici pour toute question. À très bientôt ! ». 5. Colle l’identifiant et le jeton ci-dessus.</p><p class="note">Sans modèle, WhatsApp n’accepte d’écrire qu’aux clients qui ont écrit à la villa dans les dernières 24 h.</p></details></div>`}
+Object.assign(MSG_ACT,{
+ wasave:async()=>{try{await syncCall({action:'wa_cfg',phone:val('wa_phone'),token:val('wa_token'),tpl:val('wa_tpl')});WAON=null;toast('WhatsApp automatique enregistré')}catch(e){toast('Échec : '+String(e.message||e))}},
+ waclear:async()=>{try{await syncCall({action:'wa_cfg',effacer:1});WAON=false;toast('WhatsApp automatique désactivé')}catch(e){toast('Échec : '+String(e.message||e))}}
 });
 </script>
 </body>

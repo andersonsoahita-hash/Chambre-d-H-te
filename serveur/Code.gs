@@ -230,6 +230,8 @@ function route_(q) {
     if (a === 'sync') return sync_(q, who);
     if (a === 'mail') return mail_(q, who);
     if (a === 'pdf_lien') return pdfLien_(q, who);
+    if (a === 'wa_envoi') return waEnvoi_(q, who);
+    if (a === 'wa_cfg') return waCfg_(q, who);
     if (a === 'auto') return auto_(q, who);
     if (a.indexOf('acces_') === 0) return acces_(a, q, who);
     return { ok: false, erreur: 'action_inconnue' };
@@ -450,7 +452,7 @@ function rendu_(txt, b, c) {
   var paye = 0; (b.pays || []).forEach(function (p) { if (!p.x) paye += +p.a || 0; });
   var reste = Math.max(0, (+b.total || 0) - paye);
   var v = {
-    salut: b.name ? 'Bonjour ' + b.name : 'Bonjour', nom: b.name || '', villa: c.name || 'Villa Anjara-Soa', tel: c.tel || '', adresse: c.addr || '',
+    salut: b.name ? 'Bonjour ' + (prenom_(b.name) || b.name) : 'Bonjour', nom: b.name || '', villa: c.name || 'Villa Anjara-Soa', tel: c.tel || '', adresse: c.addr || '',
     arrivee: dateFr_(b.in), depart: dateFr_(b.out), nuits: b.nights + (b.nights > 1 ? ' nuits' : ' nuit'),
     heure_arrivee: b.cin || c.cin || '14:00', heure_depart: b.cout || c.cout || '11:00',
     total: ar_(b.total || 0), acompte: ar_((+b.total || 0) * (+c.dep || 50) / 100), reste: ar_(reste), conditions: c.policy || ''
@@ -550,4 +552,67 @@ function pdfLien_(q, who) {
     f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return { ok: true, url: f.getUrl() };
   } catch (e) { return { ok: false, erreur: 'drive_refuse: ' + e.message }; }
+}
+
+
+/* ---------- WhatsApp Business (API officielle Meta) : le message et la facture PDF partent directement ---------- */
+function waCfg_(q, who) {
+  if (who.vrole !== 'principal') return { ok: false, erreur: 'interdit' };
+  var p = prop_();
+  if (q.effacer) { ['wa_token', 'wa_phone', 'wa_tpl'].forEach(function (k) { p.deleteProperty(k); }); return { ok: true, on: false }; }
+  if (q.token) p.setProperty('wa_token', String(q.token).trim().slice(0, 600));
+  if (q.phone) p.setProperty('wa_phone', String(q.phone).replace(/\D/g, '').slice(0, 30));
+  if (q.tpl !== undefined) p.setProperty('wa_tpl', String(q.tpl).trim().replace(/[^\w]/g, '').slice(0, 80));
+  return { ok: true, on: !!(p.getProperty('wa_token') && p.getProperty('wa_phone')), tpl: p.getProperty('wa_tpl') || '', phone: p.getProperty('wa_phone') || '' };
+}
+function waPost_(url, tok, payload, brut) {
+  var o = { method: 'post', headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true };
+  if (brut) o.payload = payload; else { o.contentType = 'application/json'; o.payload = JSON.stringify(payload); }
+  var r = UrlFetchApp.fetch(url, o), j = {};
+  try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  return { code: r.getResponseCode(), j: j };
+}
+function waEnvoi_(q, who) {
+  if (!has_(who, 'msg')) return { ok: false, erreur: 'interdit' };
+  var p = prop_(), tok = p.getProperty('wa_token'), ph = p.getProperty('wa_phone'), tpl = p.getProperty('wa_tpl');
+  if (!tok || !ph) return { ok: false, erreur: 'wa_non_configure' };
+  var to = String(q.to || '').replace(/\D/g, '');
+  if (to.length < 8 || to.length > 15) return { ok: false, erreur: 'numero_invalide' };
+  if (!limite_('wa_' + who.email, 60, 3600)) return { ok: false, erreur: 'trop_essais' };
+  var base = 'https://graph.facebook.com/v21.0/' + ph, text = String(q.text || '').slice(0, 3800);
+  var nom = String(q.pdfname || 'Facture.pdf').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'Facture.pdf', mid = null;
+  try {
+    if (q.pdf && String(q.pdf).length < 8000000) {
+      var m = waPost_(base + '/media', tok, { messaging_product: 'whatsapp', type: 'application/pdf', file: Utilities.newBlob(Utilities.base64Decode(String(q.pdf)), 'application/pdf', nom) }, true);
+      if (!m.j.id) return { ok: false, erreur: 'wa_media: ' + ((m.j.error && m.j.error.message) || m.code) };
+      mid = m.j.id;
+    }
+    var libre;
+    if (mid) {
+      var doc = { messaging_product: 'whatsapp', to: to, type: 'document', document: { id: mid, filename: nom } };
+      if (text.length <= 1000) doc.document.caption = text;
+      else { var t0 = waPost_(base + '/messages', tok, { messaging_product: 'whatsapp', to: to, type: 'text', text: { body: text } }); if (t0.code >= 300) libre = t0; }
+      libre = libre || waPost_(base + '/messages', tok, doc);
+    } else libre = waPost_(base + '/messages', tok, { messaging_product: 'whatsapp', to: to, type: 'text', text: { body: text } });
+    if (libre.code < 300 && libre.j.messages) return { ok: true, mode: 'libre' };
+    var ec = libre.j.error && libre.j.error.code;
+    if ((ec === 131047 || ec === 131026 || ec === 470) && tpl) {
+      var comps = [];
+      if (mid) comps.push({ type: 'header', parameters: [{ type: 'document', document: { id: mid, filename: nom } }] });
+      var vars = (q.vars || []).slice(0, 8).map(function (v) { return { type: 'text', text: String(v).slice(0, 200) || '-' }; });
+      if (vars.length) comps.push({ type: 'body', parameters: vars });
+      var t = waPost_(base + '/messages', tok, { messaging_product: 'whatsapp', to: to, type: 'template', template: { name: tpl, language: { code: 'fr' }, components: comps } });
+      if (t.code < 300 && t.j.messages) return { ok: true, mode: 'modele' };
+      return { ok: false, erreur: 'wa_modele: ' + ((t.j.error && t.j.error.message) || t.code) };
+    }
+    if (ec === 131047 || ec === 131026) return { ok: false, erreur: 'wa_fenetre_fermee' };
+    return { ok: false, erreur: 'wa_refus: ' + ((libre.j.error && libre.j.error.message) || libre.code) };
+  } catch (e) { return { ok: false, erreur: 'wa_erreur: ' + e.message }; }
+}
+
+function prenom_(n) {
+  var t = String(n || '').trim();
+  if (/^(famille|fam\.?|m\.|mme|mr|monsieur|madame|mlle)\s/i.test(t)) return t;
+  var w = t.split(/\s+/), m = w.filter(function (x) { return x !== x.toUpperCase() || x.length < 2; });
+  return w.length > 1 && m[0] ? m[0] : t;
 }
