@@ -43,7 +43,15 @@ h3{font-size:19px;margin-bottom:6px}
 .nav button.on{background:rgba(255,255,255,.14);opacity:1}
 .nav svg{width:22px;height:22px;flex:none}
 .side .foot{margin-top:auto;font-size:13px;opacity:.7;padding:8px}
-.main{padding:28px clamp(16px,3vw,44px) 60px;min-width:0;max-width:1100px;width:100%}
+.main{padding:28px clamp(16px,3vw,44px) 60px;min-width:0;width:100%}
+.main{max-width:none}
+.hg{display:grid;gap:0 22px;grid-template-columns:minmax(0,1fr)}
+.hc{min-width:0}
+@media (min-width:1100px){.hg{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}.hc>h2:first-child{margin-top:0}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}}
+.btn,.iconbtn,.nav button,.tabs button,.day{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .14s,box-shadow .14s}
+.btn:active,.iconbtn:active,.nav button:active,.tabs button:active,.day:active{transform:scale(.97);transition-duration:.06s}
+@media (prefers-reduced-motion:reduce){.btn,.iconbtn,.nav button,.tabs button,.day{transition:none}.btn:active,.iconbtn:active,.nav button:active,.tabs button:active,.day:active{transform:none}}
+
 .top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .top h1{font-size:30px;flex:1;min-width:0;overflow-wrap:anywhere}
 .iconbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none}
@@ -396,18 +404,20 @@ function vHome(){
  ${goCard()}
  ${bigRow()}
  ${cfg().ppn<=0&&!isStaff()?`<div class="warn"><b>Le prix par nuit n’est pas défini.</b><span>Va dans Réglages pour le saisir : sans lui, les réservations seront à 0 Ar.</span><button class="btn s" data-a="root" data-v="set" style="justify-self:start">Ouvrir les Réglages</button></div>`:''}
+ <div class="hg"><div class="hc">
  <div class="card hero"><h3>La maison aujourd’hui</h3><p style="margin:6px 0 0">${status}</p>
  ${todayCards.map(({b,k})=>`<div class="row" style="margin-top:12px;justify-content:space-between"><span><b>${esc(b.name)}</b><br><small style="color:var(--muted)">${k==='in'?'Arrivée':'Départ'} aujourd’hui${k==='in'&&b.ci?' · arrivé à '+hm(b.ci):''}${k==='out'&&b.co?' · parti à '+hm(b.co):''}</small></span>${k==='in'&&!b.ci?`<button class="btn g s" data-a="checkin" data-id="${b.id}">Marquer arrivé ✓</button>`:k==='out'&&!b.co?`<button class="btn g s" data-a="checkout" data-id="${b.id}">Marquer parti ✓</button>`:`<button class="btn s" data-a="openbk" data-id="${b.id}">Voir</button>`}</div>`).join('')}</div>
  ${cleanCard()}
  ${msgCard()}
+ <h2>Prochaines arrivées</h2><div class="list">${next.slice(0,4).map(stayRow).join('')||'<div class="card empty">Aucune réservation à venir.</div>'}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" data-a="root" data-v="cal">Ouvrir le calendrier</button><button class="btn" data-a="root" data-v="jrn">Voir le journal</button></div></div><div class="hc">
  ${calCard(false)}
  ${isStaff()?'':`<h2>Ce mois-ci <b>${monthName(TODAY.slice(0,7))}</b></h2>
  <div class="tiles"><div class="tile k" style="--k:var(--st-full)"><small>Taux d’occupation</small><b>${ms.occ} %</b><em>${ms.nights} nuit${ms.nights>1?'s':''} sur ${ms.dim}</em></div>
  <div class="tile k" style="--k:var(--ok)"><small>Encaissé</small><b>${ar(ms.inc)}</b><em>depuis le 1er</em></div>
  <div class="tile k" style="--k:var(--st-dep)"><small>À encaisser</small><b>${ar(dueAll())}</b><em>sur les réservations</em></div>
  <div class="tile k" style="--k:var(--acc)"><small>Prix moyen / nuit</small><b>${ar(avg)}</b><em>${stays.length} séjour${stays.length>1?'s':''} cette année</em></div></div>`}
- <h2>Prochaines arrivées</h2><div class="list">${next.slice(0,4).map(stayRow).join('')||'<div class="card empty">Aucune réservation à venir.</div>'}</div>
- <div class="row" style="margin-top:14px"><button class="btn" data-a="root" data-v="cal">Ouvrir le calendrier</button><button class="btn" data-a="root" data-v="jrn">Voir le journal</button></div>${selBar()}`}
+</div></div>${selBar()}`}
 
 const shortName=s=>{const t=String(s).replace(/^(famille|fam\.?|m\.|mme|mr|monsieur|madame|mlle)\s+/i,'').trim();return t.split(/\s+/)[0]||s};
 function dayCell(d,mk){
