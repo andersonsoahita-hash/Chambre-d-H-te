@@ -1352,9 +1352,7 @@ async function pdfBooking(b){
  T('FACTURE',24,86,W-80,{a:'right',c:'rgba(255,255,255,.75)',w:600,s:'5px'});T(label(b),44,140,W-80,{a:'right',c:'#fff',w:600});T(dmy(ymd(new Date(b.cr||Date.now()))),24,184,W-80,{a:'right',c:'rgba(255,255,255,.82)'});
  const s=stOf(b),isFact=true;
  T('FACTURE',24,86,W-80,{a:'right',c:'rgba(255,255,255,.7)',w:600,s:'5px'});T(label(b),44,140,W-80,{a:'right',c:'#fff',w:600});T(dmy(ymd(new Date(b.cr||Date.now()))),24,184,W-80,{a:'right',c:'rgba(255,255,255,.78)'});
- // statut
  const st=s==='full'?'PAYÉE':s==='dep'?'ACOMPTE REÇU':s==='void'?'ANNULÉE':'À PAYER';
- x.font=`600 26px ${FB}`;sp('4px');const sw=x.measureText(st).width+56;x.strokeStyle=NAVY;x.lineWidth=3;x.strokeRect(80,282,sw,58);T(st,26,321,80+28,{w:600,c:NAVY,s:'4px'});
  x.fillStyle='#2D5B8A';x.fillRect(0,HH,W,6);
  // méta
  x.fillStyle='#F3F5F8';x.fillRect(60,372,W-120,214);
@@ -1370,6 +1368,14 @@ async function pdfBooking(b){
  if(b.pct>0){y+=58;T('Réduction séjour ('+b.pct+' %)',26,y,80);T('− '+nf(base-b.total),26,y,W-80,{a:'right'});y+=30;rule(y)}
  // totaux
  y+=80;const tx=700;
+ // tampon
+ {const col=s==='full'?'#1E7B4F':s==='dep'?'#B85F12':s==='void'?'#5B6879':'#C2362F',last=(b.pays||[]).filter(p=>!p.x).slice(-1)[0],sub=s==='full'&&last?'Réglée le '+dmy(last.d):s==='dep'?'Reste '+ar(rest(b)):s==='void'?'Réservation annulée':'En attente de paiement';
+  x.save();x.translate(350,y+40);x.rotate(-0.2);x.globalAlpha=.88;x.strokeStyle=col;x.fillStyle=col;x.lineJoin='round';
+  x.font=`700 78px ${FB}`;sp('8px');const fs0=Math.min(78,78*440/x.measureText(st).width);x.font=`700 ${fs0}px ${FB}`;const tw=Math.max(x.measureText(st).width,380)+100,th=176;
+  x.lineWidth=9;x.beginPath();x.roundRect?x.roundRect(-tw/2,-th/2,tw,th,22):x.rect(-tw/2,-th/2,tw,th);x.stroke();
+  x.lineWidth=3;x.beginPath();x.roundRect?x.roundRect(-tw/2+16,-th/2+16,tw-32,th-32,14):x.rect(-tw/2+16,-th/2+16,tw-32,th-32);x.stroke();
+  x.textAlign='center';x.font=`700 ${fs0}px ${FB}`;sp('8px');x.fillText(st,4,fs0*.13);
+  x.font=`600 26px ${FB}`;sp('3px');x.fillText(sub.toUpperCase(),2,52);x.restore()}
  T('Total',28,y,tx,{w:600});T(ar(b.total),30,y,W-80,{a:'right',w:600});y+=54;
  T('Déjà payé',26,y,tx,{c:MUT});T(ar(paid(b)),26,y,W-80,{a:'right',c:MUT});y+=22;
  x.fillStyle=NAVY;x.fillRect(tx-20,y,W-80-(tx-20),84);y+=56;
