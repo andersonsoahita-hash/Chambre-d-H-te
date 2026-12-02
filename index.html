@@ -1338,16 +1338,26 @@ async function pdfBooking(b){
  const wrap=(t,px,maxW)=>{x.font=`400 ${px}px ${FB}`;sp('0px');const out=[];String(t).split('\n').forEach(par=>{let l='';par.split(/\s+/).forEach(w=>{const n=l?l+' '+w:w;if(x.measureText(n).width>maxW&&l){out.push(l);l=w}else l=n});out.push(l)});return out};
  const rule=(y,c2)=>{x.fillStyle=c2||LN;x.fillRect(80,y,W-160,2)};
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
- // bandeau
- x.fillStyle=NAVY;x.fillRect(0,0,W,230);
- T(c.name||'Villa Anjara-Soa',54,100,80,{f:FD,c:'#fff'});
- T(c.addr||'',24,148,80,{c:'rgba(255,255,255,.78)'});T([c.tel,c.mail].filter(Boolean).join('  ·  '),24,184,80,{c:'rgba(255,255,255,.78)'});
+ // bandeau avec la photo de la maison
+ const HH=250,ph=await loadImg(photoUrl());
+ const drawHead=(g,w,h)=>{g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.fillStyle=NAVY;g.fillRect(0,0,w,h);if(ph){const r=Math.max(w/ph.width,h/ph.height),iw=ph.width*r,ih=ph.height*r;g.drawImage(ph,(w-iw)/2,(h-ih)*.62,iw,ih)}
+  const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(11,19,38,.90)');gr.addColorStop(.5,'rgba(11,19,38,.62)');gr.addColorStop(1,'rgba(11,19,38,.30)');g.fillStyle=gr;g.fillRect(0,0,w,h);g.restore()};
+ drawHead(x,W,HH);
+ try{if(syncOn()&&!REAL.cfg.hdr){const hc=document.createElement('canvas');hc.width=900;hc.height=Math.round(900*HH/W);drawHead(hc.getContext('2d'),900,hc.height);REAL.cfg.hdr=hc.toDataURL('image/jpeg',.5)}}catch(e){}
+ // logo : maison dans un carré blanc
+ x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(80,62,96,96,22):x.rect(80,62,96,96);x.fill();
+ x.save();x.translate(80+12,62+12);x.scale(3,3);x.strokeStyle=NAVY;x.lineWidth=1.8;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D('M3 11l9-7 9 7M5 10v10h14V10'));x.restore();
+ T(c.name||'Villa Anjara-Soa',50,108,208,{f:FD,c:'#fff'});
+ T(c.addr||'',23,150,208,{c:'rgba(255,255,255,.82)'});T([c.tel,c.mail].filter(Boolean).join('  ·  '),23,186,208,{c:'rgba(255,255,255,.82)'});
+ T('FACTURE',24,86,W-80,{a:'right',c:'rgba(255,255,255,.75)',w:600,s:'5px'});T(label(b),44,140,W-80,{a:'right',c:'#fff',w:600});T(dmy(ymd(new Date(b.cr||Date.now()))),24,184,W-80,{a:'right',c:'rgba(255,255,255,.82)'});
  const s=stOf(b),isFact=true;
  T('FACTURE',24,86,W-80,{a:'right',c:'rgba(255,255,255,.7)',w:600,s:'5px'});T(label(b),44,140,W-80,{a:'right',c:'#fff',w:600});T(dmy(ymd(new Date(b.cr||Date.now()))),24,184,W-80,{a:'right',c:'rgba(255,255,255,.78)'});
  // statut
  const st=s==='full'?'PAYÉE':s==='dep'?'ACOMPTE REÇU':s==='void'?'ANNULÉE':'À PAYER';
  x.font=`600 26px ${FB}`;sp('4px');const sw=x.measureText(st).width+56;x.strokeStyle=NAVY;x.lineWidth=3;x.strokeRect(80,282,sw,58);T(st,26,321,80+28,{w:600,c:NAVY,s:'4px'});
+ x.fillStyle='#2D5B8A';x.fillRect(0,HH,W,6);
  // méta
+ x.fillStyle='#F3F5F8';x.fillRect(60,372,W-120,214);
  const cols=[['FACTURÉ À',[b.name||'',b.tel||'',b.email||'']],['ARRIVÉE',[dlong(b.in),'à partir de '+(b.cin||c.cin||'')]],['DÉPART',[dlong(b.out),'avant '+(b.cout||c.cout||'')]],['SÉJOUR',[b.nights+' nuit'+(b.nights>1?'s':''),(b.guests?b.guests+' personne'+(b.guests>1?'s':''):''),(b.rooms?b.rooms+' chambre'+(b.rooms>1?'s':''):'')]]];
  const cw=(W-160)/4;let my=410;
  cols.forEach(([h,ls],i)=>{const cx=80+i*cw;T(h,18,my,cx,{c:MUT,w:600,s:'3px'});let yy=my+40;ls.filter(Boolean).forEach((l,j)=>{wrap(l,j?22:26,cw-24).forEach(w=>{T(w,j?22:26,yy,cx,{w:j?400:600,c:j?MUT:'#0E1A2E'});yy+=j?30:34})})});

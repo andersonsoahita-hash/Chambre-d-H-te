@@ -465,7 +465,7 @@ function envoiAuto() {
     data.forEach(function (r) { if (r[1] === 'cfg') { try { var o = JSON.parse(r[4]); cfg[o.id] = o.v; } catch (e) {} } });
     auto = !!cfg.mailAuto; tpl = cfg.tpl || {};
     if (!auto) return;
-    var c = { name: cfg.name, tel: cfg.tel, addr: cfg.addr, cin: cfg.cin, cout: cfg.cout, dep: cfg.dep, policy: cfg.policy };
+    var c = { hdr: cfg.hdr, name: cfg.name, tel: cfg.tel, addr: cfg.addr, cin: cfg.cin, cout: cfg.cout, dep: cfg.dep, policy: cfg.policy };
     var n1 = +cfg.j1 || 7, n2 = +cfg.j2 || 2, today = jour_(new Date()), now = Date.now(), seq = 0, env = 0;
     data.forEach(function (r) { if (+r[0] > seq) seq = +r[0]; });
     data.forEach(function (r, i) {
@@ -520,7 +520,7 @@ function facturePdf_(b, c) {
   var st = b.x ? 'ANNULÉE' : (tot > 0 && paye >= tot) ? 'PAYÉE' : paye > 0 ? 'ACOMPTE REÇU' : 'À PAYER';
   function e(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   var h = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#0E1A2E;margin:0;font-size:13px">' +
-    '<table width="100%" cellpadding="18" style="background:#14233F;color:#fff"><tr><td><div style="font-size:24px;font-weight:bold">' + e(c.name || 'Villa Anjara-Soa') + '</div><div style="color:#c8d2e2;font-size:12px">' + e(c.addr) + '<br>' + e([c.tel, c.mail].filter(String).join(' · ')) + '</div></td>' +
+    '<table width="100%" cellpadding="18" style="background:#14233F;color:#fff"' + (c.hdr && String(c.hdr).length < 60000 ? ' background="' + c.hdr + '"' : '') + '><tr><td><div style="font-size:24px;font-weight:bold">' + e(c.name || 'Villa Anjara-Soa') + '</div><div style="color:#c8d2e2;font-size:12px">' + e(c.addr) + '<br>' + e([c.tel, c.mail].filter(String).join(' · ')) + '</div></td>' +
     '<td align="right"><div style="font-size:11px;letter-spacing:2px;color:#c8d2e2">FACTURE</div><div style="font-size:20px;font-weight:bold">' + e(ref) + '</div></td></tr></table>' +
     '<div style="padding:22px 24px"><div style="display:inline-block;border:2px solid #14233F;padding:5px 14px;font-weight:bold;letter-spacing:2px;color:#14233F">' + st + '</div>' +
     '<table width="100%" cellpadding="6" style="margin-top:18px"><tr style="color:#5B6879;font-size:10px;letter-spacing:2px"><td>FACTURÉ À</td><td>ARRIVÉE</td><td>DÉPART</td><td>SÉJOUR</td></tr><tr valign="top">' +
