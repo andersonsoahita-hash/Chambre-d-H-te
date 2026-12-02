@@ -320,6 +320,14 @@ h1{font-size:28px}h2{font-size:17px;margin:26px 2px 10px}h3{font-size:16px}
 .side .foot{opacity:.6}
 .nav button.demo-on{box-shadow:none}
 .leg i{box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ===== Passe 3 : vert = libre, rouge = occupé, le reste reste neutre ===== */
+:root{--st-free:#CDE8D8;--tx-free:#12452F;--st-res:#F3CFCC;--tx-res:#5A1A17;--st-dep:#E6A09B;--tx-dep:#4A1210;--st-full:#C65A55;--tx-full:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#5E2B2D;--tx-res:#F7D9D7;--st-dep:#8E3C3E;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff}}
+:root[data-theme="dark"]{--st-free:#1F5F45;--tx-free:#D9F5E6;--st-res:#5E2B2D;--tx-res:#F7D9D7;--st-dep:#8E3C3E;--tx-dep:#fff;--st-full:#D4605A;--tx-full:#fff}
+.day{border-color:transparent}
+.tag.free{background:var(--st-free);color:var(--tx-free)}
+.tag.full{background:var(--st-full);color:var(--tx-full)}
 </style>
 </head>
 <body>
