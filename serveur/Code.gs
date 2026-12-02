@@ -57,19 +57,26 @@ function installer() {
   var r = sh_(V.res); if (r.getLastRow() < 1) majReservations_([]);
   var rows = users_(), pe = norm_(PRINCIPAL_EMAIL);
   if (!rows.some(function (x) { return x.email === pe; })) sh_(V.users).appendRow([pe, 'Administrateur principal', 'principal', 'actif', '', '', '', '', '']);
-  nouveauCodeInstallation();
+  if (!prop_().getProperty('cle_hash')) nouvelleCleAdmin();
   try { d.hideSheet(); v.hideSheet(); c.hideSheet(); } catch (e) {}
-  return 'Installé. Le code d\'installation est dans l\'onglet « Installation ».';
+  return 'Installé. Ta clé admin est dans l\'onglet « Installation ».';
 }
-function nouveauCodeInstallation() {
-  var pe = norm_(PRINCIPAL_EMAIL), code = code_();
-  codeSet_(pe, code, 'principal', 24 * 60);
+function cleAlea_() {
+  var al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+  for (var i = 0; i < 12; i++) { out += al.charAt(Math.floor(Math.random() * al.length)); if (i % 4 === 3 && i < 11) out += '-'; }
+  return out;
+}
+function cleNorm_(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function nouvelleCleAdmin() {
+  var pe = norm_(PRINCIPAL_EMAIL), cle = cleAlea_();
+  prop_().setProperty('cle_hash', sha_('cle|' + cleNorm_(cle)));
   var i = sh_(V.inst);
-  i.clear(); i.getRange('A1:B1').setValues([['Code d\'installation', code]]);
-  i.getRange('A2').setValue('Usage unique, valable 24 h. Saisis-le dans l\'application avec l\'adresse ' + pe + ' (Réglages > Synchronisation). Pour en obtenir un nouveau : fonction « nouveauCodeInstallation ».');
+  i.clear(); i.getRange('A1:B1').setValues([['Clé admin', cle]]);
+  i.getRange('A2').setValue('Ta clé personnelle d\'administrateur principal : elle ne change pas et ne s\'utilise qu\'avec ' + pe + '. Garde-la secrète (ne la partage jamais). Saisis-la sur l\'écran « J\'ai déjà un code ». Pour en générer une nouvelle (l\'ancienne cesse de marcher) : fonction « nouvelleCleAdmin ».');
   i.getRange('B1').setNumberFormat('@').setFontSize(18).setFontWeight('bold');
-  return code;
+  return cle;
 }
+function nouveauCodeInstallation() { return nouvelleCleAdmin(); }
 
 function doGet() { return ContentService.createTextOutput('Villa Anjara-Soa : serveur actif'); }
 function doPost(e) {
@@ -170,7 +177,11 @@ function connecter_(q) {
   var dv = sh_(V.dev), dn = dv.getLastRow(), nb = 0;
   if (u0 && dn > 1) dv.getRange(2, 2, dn - 1, 1).getValues().forEach(function (r) { if (norm_(r[0]) === email) nb++; });
   if (u0 && nb >= (u0.role === 'principal' ? 6 : 3)) return { ok: false, erreur: 'trop_appareils' };
-  var r = codeCheck_(email, q.code);
+  var r, ch = prop_().getProperty('cle_hash');
+  if (u0 && u0.role === 'principal' && ch && cleNorm_(q.code).length >= 12) {
+    if (!limite_('cle_' + email, 8, 3600)) return { ok: false, erreur: 'trop_essais' };
+    r = sha_('cle|' + cleNorm_(q.code)) === ch ? { role: 'principal' } : { erreur: 'code_incorrect' };
+  } else r = codeCheck_(email, q.code);
   if (!r || r.erreur) return { ok: false, erreur: r ? r.erreur : 'code_incorrect' };
   var u = userFind_(email);
   if (!u) return { ok: false, erreur: 'code_incorrect' };

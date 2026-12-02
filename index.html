@@ -1007,9 +1007,9 @@ function gateHtml(){const r=reqGet(),m=GST.mode,logo=LOGO;
  else if(m==='wait')body=`<h2>Demande envoyée</h2><div class="gwait"><i></i><i></i><i></i></div><p class="gnote"><b>${esc(r&&r.nom||'')}</b>, ta demande attend la validation de l’administrateur. Dès qu’il l’aura validée, tu recevras un code par e-mail à <b>${esc(r&&r.email||'')}</b>, valable 15 minutes et utilisable une seule fois.</p>
   <button class="btn w" data-a="gmode" data-v="code">J’ai reçu mon code</button><button class="link gl" data-a="gnew">Refaire une demande</button>`;
  else if(m==='refuse')body=`<h2>Demande refusée</h2><p class="gnote">L’administrateur n’a pas validé cette demande.</p><button class="btn w" data-a="gnew">Refaire une demande</button>`;
- else body=`<h2>Entre ton code</h2><p class="gnote">Le code reçu par e-mail est valable 15 minutes et ne s’utilise qu’une fois. L’administrateur principal utilise son code d’installation.</p>
+ else body=`<h2>Entre ton code</h2><p class="gnote">Le code reçu par e-mail est valable 15 minutes et ne s’utilise qu’une fois. L’administrateur principal utilise sa clé admin (elle ne change pas).</p>
   <div class="field"><label for="g_mail">Adresse e-mail</label><input id="g_mail" type="email" inputmode="email" autocomplete="email" value="${esc(r&&r.email||'')}"></div>
-  <div class="field"><label for="g_code">Code à 6 chiffres</label><input id="g_code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" data-enter="gcode" style="letter-spacing:.3em;font-size:22px;text-align:center"></div>
+  <div class="field"><label for="g_code">Code reçu par e-mail ou clé admin</label><input id="g_code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" data-enter="gcode" style="letter-spacing:.12em;font-size:20px;text-align:center"></div>
   <div class="err" id="g_err">${esc(GST.msg)}</div><button class="btn g w" data-a="gcode" ${GST.busy?'disabled':''}>${GST.busy?'Vérification…':'Entrer'}</button>
   <button class="link gl" data-a="gmode" data-v="ask">Faire une demande d’accès</button>`;
  return `<div class="g-bg"></div><div class="g-in"><div class="sp-logo g-logo">${logo}</div><div class="sp-t">VILLA<br>ANJARA-SOA</div><span class="sp-l"></span><small class="g-sub">${RESP_PAGE?'Réservations':'Diego-Suarez'}</small>
@@ -1046,7 +1046,7 @@ const ACC_ACT={
   catch(e){GST.busy=false;GST.msg=String(e.message||e);gateShow()}},
  syconnect:async()=>{const u=DEFAULT_SERVER||val('sy_url').trim(),email=val('sy_mail').trim().toLowerCase(),code=val('sy_code').trim(),er=document.getElementById('sy_err');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(u)){er.textContent='L’adresse doit ressembler à https://script.google.com/macros/s/…/exec';return}
-  if(!okMail(email)||!code){er.textContent='Indique ton adresse e-mail et le code d’installation.';return}
+  if(!okMail(email)||!code){er.textContent='Indique ton adresse e-mail et ta clé admin.';return}
   er.textContent='Connexion…';if(!syncCfg().dev)syncSet({dev:newDev()});
   try{const j=await syncCall({action:'connecter',email,code},u);await accEnter(j,u)}catch(e){er.textContent=String(e.message||e)}},
  sydisc2:()=>{syncSet({act:0,tok:'',err:'',pend:0});if(isStaff())setRole('owner');closeM();render();toast('Appareil déconnecté')},
@@ -1093,7 +1093,7 @@ function accBanner(){if(isStaff()||!syncOn()||syncCfg().role!=='principal'||!(sy
 function syncCard(){if(training)return '';const c=syncCfg(),on=syncOn(),ok=c.ok?new Date(c.ok):null;
  if(!on)return `<h2>Synchronisation</h2><div class="card"><p class="note" style="margin:0 0 12px">Pour que toi, ta mère et les responsables voyiez les mêmes réservations sur tous vos appareils, même après une coupure d’internet : branche l’application sur le Google Sheet de la villa (une seule fois, par l’administrateur principal).</p>
  ${DEFAULT_SERVER?'':`<div class="field"><label for="sy_url">Adresse du serveur</label><input id="sy_url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(c.url||'')}"></div>`}
- <div class="g2"><div class="field"><label for="sy_mail">E-mail de l’administrateur principal</label><input id="sy_mail" type="email" inputmode="email" autocomplete="off" value="${esc(c.email||'')}"></div><div class="field"><label for="sy_code">Code d’installation</label><input id="sy_code" inputmode="numeric" autocomplete="off" placeholder="6 chiffres"></div></div>
+ <div class="g2"><div class="field"><label for="sy_mail">E-mail de l’administrateur principal</label><input id="sy_mail" type="email" inputmode="email" autocomplete="off" value="${esc(c.email||'')}"></div><div class="field"><label for="sy_code">Clé admin</label><input id="sy_code" inputmode="numeric" autocomplete="off" placeholder="clé admin"></div></div>
  <div class="err" id="sy_err">${c.err?esc(c.err):''}</div><button class="btn g w" data-a="syconnect">Connecter</button>
  ${DEFAULT_SERVER?'':`<details style="margin-top:14px"><summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Comment obtenir l’adresse et le code ?</summary>
  <ol class="note" style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px"><li>Ouvre le Google Sheet de la villa, puis <b>Extensions › Apps Script</b>.</li><li>Efface le contenu, colle le script ci-dessous, remplace <b>PRINCIPAL_EMAIL</b> par ton adresse, enregistre.</li><li>Choisis la fonction <b>installer</b> puis <b>Exécuter</b>, accepte les autorisations. Le code d’installation apparaît dans l’onglet « Installation ».</li><li><b>Déployer › Nouveau déploiement › Application Web</b> : exécuter en tant que <b>moi</b>, accès <b>tout le monde</b>.</li><li>Copie l’adresse qui finit par <b>/exec</b> ici, avec ton e-mail et le code.</li></ol>
